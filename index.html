@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300854-80d983">
+<meta name="app-version" content="202611300909-f0aaa6">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -676,7 +676,8 @@ function assetInfo(a,today){const T=(a.side==="debt"?DEBT_TYPES:ASSET_TYPES)[a.t
 function netWorth(st,today){
   const L=(st.settings?.assets||[]).map(a=>assetInfo(a,today));
   const as=L.filter(a=>a.side!=="debt"),ds=L.filter(a=>a.side==="debt");const sum=x=>x.reduce((s,a)=>s+(a.value||0),0);
-  return {items:L,assets:sum(as),debts:sum(ds),net:sum(as)-sum(ds),liquid:sum(as.filter(a=>a.liquid))-sum(ds.filter(a=>a.liquid)),illiquid:sum(as.filter(a=>!a.liquid)),stale:L.filter(a=>a.stale).length,oldest:L.reduce((m,a)=>!m||a.asOf<m?a.asOf:m,null)};
+  const mort=ds.filter(a=>a.type==="mortgage"),prop=as.filter(a=>a.type==="property");
+  return {items:L,mortgage:sum(mort),property:sum(prop),hasProperty:prop.length>0,netExMortgage:sum(as.filter(a=>a.type!=="property"))-sum(ds.filter(a=>a.type!=="mortgage")),assets:sum(as),debts:sum(ds),net:sum(as)-sum(ds),liquid:sum(as.filter(a=>a.liquid))-sum(ds.filter(a=>a.liquid)),illiquid:sum(as.filter(a=>!a.liquid)),stale:L.filter(a=>a.stale).length,oldest:L.reduce((m,a)=>!m||a.asOf<m?a.asOf:m,null)};
 }
 /* Current account balance: only from balances the user confirmed, and only while fresh. */
 function bankBalance(st,today){
@@ -1015,7 +1016,7 @@ function vHome(){
   const out=s.living+s.debt+Math.max(0,s.saving);const baseW=Math.max(s.income,out,1);
   const bb=E.bankBalance(S,today());const me=E.monthEnd(S,U.ym,today(),{cm:cm()});
   const comp=E.completeness(S,U.ym,s);const bv=E.budgetView(S,U.ym,U.view,{s,cm:cm(),rec:rec(),today:today()});
-  const parts=[["fixed","קבועות",s.fixed,"var(--green)"],["variable","משתנות",s.variable,"var(--pink)"],["oneOff","חד-פעמיות",s.oneOff,"#FBB6D2"],["debt","חובות",s.debt,"#9DC3B5"]];
+  const parts=[["fixed","קבועות",s.fixed,"var(--green)"],["variable","משתנות",s.variable,"var(--pink)"],["oneOff","חד-פעמיות",s.oneOff,"#FBB6D2"],["debt","משכנתא והלוואות",s.debt,"#9DC3B5"]];
   const tot=parts.reduce((a,p)=>a+Math.max(0,p[2]),0)||1;
   const alerts=alertsFor(s);
   const M=(id,n,v,na)=>`<button class="metric${na?" na":""}" data-act="explain" data-m="${id}"><span class="n">${n}</span><span class="v num">${v}</span></button>`;
@@ -1254,9 +1255,11 @@ function vAssets(){
     <span class="s small">${a.stale?`<span class="tag warn">${a.asOf?`עודכן לפני ${a.age} ימים`:"בלי תאריך"}, לא מוצג כמאומת</span>`:`<span class="tag ok">עדכני ל-${esc(dLabel(a.asOf))}</span>`}${a.src==="file"?" · מהיתרה בקובץ הבנק":" · הוזן על ידיכם"}</span></button>`;
   const A=n.items.filter(a=>a.side!=="debt"),D=n.items.filter(a=>a.side==="debt");
   return `<h1>מה יש לנו?</h1><div class="grid two">
-  <div class="card hero span2"><div class="lbl">שווי נקי${n.stale?" · יש נתונים ישנים":""}</div><div class="big num">${n.items.length?ils(n.net):"—"}</div>
-   <div class="pair"><div><div class="lbl">נזיל</div><div class="v num">${ils(n.liquid)}</div></div><div><div class="lbl">לא נזיל</div><div class="v num">${ils(n.illiquid)}</div></div></div>
-   <p class="small" style="margin:10px 0 0">נכסים <b class="num">${ils(n.assets)}</b> פחות התחייבויות <b class="num">${ils(n.debts)}</b>. הכל לפי מה שהזנתם או אישרתם, ולכל שורה תאריך עדכון.</p></div>
+  <div class="card hero span2"><div class="lbl">מה יש לנו, בלי הדירה והמשכנתא${n.stale?" · יש נתונים ישנים":""}</div><div class="big num">${n.items.length?ils(n.netExMortgage):"—"}</div>
+   <div class="kts"><div class="kt"><span class="lbl">נזיל</span><span class="v num">${ils(n.liquid)}</span></div><div class="kt"><span class="lbl">לא נזיל</span><span class="v num">${ils(n.illiquid-n.property)}</span></div>
+   ${n.mortgage||n.hasProperty?`<div class="kt"><span class="lbl">שווי הדירה</span><span class="v ${n.hasProperty?"num":""}">${n.hasProperty?ils(n.property):"לא הוזן"}</span></div><div class="kt"><span class="lbl">יתרת משכנתא</span><span class="v num">${ils(n.mortgage)}</span></div>`:""}</div>
+   ${n.hasProperty&&n.mortgage?`<p class="small" style="margin:10px 0 0">הון בדירה (שווי פחות משכנתא): <b class="num">${ils(n.property-n.mortgage)}</b> · שווי נקי כולל הדירה: <b class="num">${ils(n.net)}</b></p>`:n.mortgage?`<p class="small" style="margin:10px 0 0">המשכנתא מוצגת בנפרד, כי בלי שווי הדירה היא נראית כמו מינוס. <button class="btn pink sm" data-act="aEdit" data-id="" data-side="asset" style="margin-top:8px;display:block">הוספת שווי הדירה</button></p>`:""}
+   <p class="small" style="margin:6px 0 0;opacity:.8">ההחזר החודשי של המשכנתא נספר בכל חודש בתוך "הוצאות", לפי מה שירד בפועל.</p></div>
   ${sug.map(r=>`<div class="card tint span2"><h2>יתרה מקובץ הבנק</h2>${r.bal.consistent?`<p class="small">בקובץ "${esc(r.name)}" (${esc(r.acct)}) היתרה ב-<span class="num">${esc(dLabel(r.bal.d))}</span> הייתה <b class="num">${ils(r.bal.amt,1)}</b>. בדקנו שהיתרות בקובץ תואמות לסכומים שורה אחרי שורה.</p><div class="row"><button class="btn sm" data-act="balOk" data-id="${esc(r.id)}">לאשר כיתרת עו״ש</button></div>`:`<p class="small">בקובץ "${esc(r.name)}" יש עמודת יתרה, אבל היא לא מתיישבת עם הסכומים, ולכן לא נציע אותה. אפשר להזין יתרה ידנית.</p>`}</div>`).join("")}
   <div class="card span2"><h2>נכסים</h2>${A.map(item).join("")||`<p class="small muted">עוד לא הוזנו. מתחילים מיתרת העו״ש: עם יתרה מאומתת אפשר לראות יתרה צפויה לסוף החודש.</p>`}
    <div class="row" style="margin-top:12px"><button class="btn sm" data-act="aEdit" data-id="" data-side="asset">הוספת נכס</button></div></div>
