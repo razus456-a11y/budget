@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300909-f0aaa6">
+<meta name="app-version" content="202611300911-bc3c08">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -668,7 +668,7 @@ function fileBalance(txs){
 }
 
 /* ---------- assets and liabilities ("מה יש לנו?") ---------- */
-const ASSET_TYPES={bank:["עו״ש",1,7],saving:["חיסכון ופיקדונות",1,45],invest:["השקעות",1,45],gemel:["קופת גמל / קרן השתלמות",0,120],pension:["פנסיה",0,180],property:["נדל״ן",0,365],car:["רכב",0,365],other:["אחר",0,90]};
+const ASSET_TYPES={bank:["עו״ש",1,7],saving:["חיסכון ופיקדונות",1,45],invest:["השקעות",1,45],gemel:["קופת גמל / קרן השתלמות",0,120],pension:["פנסיה",0,180],property:["נדל״ן",0,36500],car:["רכב",0,365],other:["אחר",0,90]};
 const DEBT_TYPES={mortgage:["משכנתא",0,60],loan:["הלוואה",0,60],cardDebt:["יתרת אשראי",1,45],other:["אחר",0,90]};
 const daysBetween=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 function assetInfo(a,today){const T=(a.side==="debt"?DEBT_TYPES:ASSET_TYPES)[a.type]||ASSET_TYPES.other;const age=a.asOf?daysBetween(a.asOf,today):null;
@@ -1252,7 +1252,7 @@ function balSuggestions(){
 function vAssets(){
   const n=E.netWorth(S,today());const sug=balSuggestions();
   const item=a=>`<button class="budrow" data-act="aEdit" data-id="${esc(a.id)}"><span class="t">${esc(a.name||a.typeName)} <span class="muted small">· ${esc(a.typeName)}${a.liquid?" · נזיל":""}</span></span><span class="a num">${a.side==="debt"?"-":""}${ils(a.value)}</span>
-    <span class="s small">${a.stale?`<span class="tag warn">${a.asOf?`עודכן לפני ${a.age} ימים`:"בלי תאריך"}, לא מוצג כמאומת</span>`:`<span class="tag ok">עדכני ל-${esc(dLabel(a.asOf))}</span>`}${a.src==="file"?" · מהיתרה בקובץ הבנק":" · הוזן על ידיכם"}</span></button>`;
+    <span class="s small">${a.type==="property"&&a.asOf?`<span class="tag">שווי לפי ${esc(dLabel(a.asOf))}</span>`:a.stale?`<span class="tag warn">${a.asOf?`עודכן לפני ${a.age} ימים`:"בלי תאריך"}, לא מוצג כמאומת</span>`:`<span class="tag ok">עדכני ל-${esc(dLabel(a.asOf))}</span>`}${a.src==="file"?" · מהיתרה בקובץ הבנק":" · הוזן על ידיכם"}</span></button>`;
   const A=n.items.filter(a=>a.side!=="debt"),D=n.items.filter(a=>a.side==="debt");
   return `<h1>מה יש לנו?</h1><div class="grid two">
   <div class="card hero span2"><div class="lbl">מה יש לנו, בלי הדירה והמשכנתא${n.stale?" · יש נתונים ישנים":""}</div><div class="big num">${n.items.length?ils(n.netExMortgage):"—"}</div>
