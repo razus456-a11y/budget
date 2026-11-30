@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300749-1308ca">
+<meta name="app-version" content="202611300818-788031">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -509,6 +509,16 @@ function recurring(st){
   }
   return out.sort((a,b)=>b.avg-a.avg);
 }
+/* Money that comes in every month from the same source (salary, rent received, allowances). Shown only, never added to totals. */
+function recurringIncome(st){
+  const g={};
+  for(const t of allTx(st)){if(t.amt<=0||isDupExcluded(t)||roleOf(st,t)!=="income")continue;(g[t.k||"?"]=g[t.k||"?"]||[]).push(t)}
+  const out=[];
+  for(const key in g){const list=g[key].sort((a,b)=>a.d<b.d?1:-1);const ms=new Set(list.map(t=>ymOf(t.d)));if(ms.size<2)continue;
+    const amts=list.map(t=>t.amt).sort((a,b)=>a-b);const med=amts[Math.floor(amts.length/2)];
+    out.push({key,last:list[0],months:ms.size,med,stable:(amts[amts.length-1]-amts[0])<=Math.max(Math.round(med*0.2),2000),avg:Math.round(list.reduce((s,t)=>s+t.amt,0)/ms.size),cat:list[0].cat,inc:true})}
+  return out.sort((a,b)=>b.avg-a.avg);
+}
 /* Confirmed fixed charges (user approved). A charge that arrived this month is "paid"; otherwise it is "expected" and never added to actual expenses. */
 function planStatus(st,ym,today){
   const cur=ymOf(today||new Date().toISOString());const items=[];let paid=0,expected=0;
@@ -771,7 +781,7 @@ function goalStatus(st,g,today){
 }
 
 const E={splitTx,fullMonths,simBaseline,simulate,insights,yearSummary,closeMonth,closedDrift,fileBalance,ASSET_TYPES,DEBT_TYPES,assetInfo,netWorth,bankBalance,forecast,monthEnd,addDays,dayIn,completeness,budgetOf,budgetView,suggestBudget,allocate,allocatedOf,goalStatus,combineSheets,CATS0,KW,KIND_LABEL,SO_RE,ymOf,ymAdd,keyOf,parseDate,parseAmt,parseCSV,guess,extract,classify,reclassifyAll,buildRefIndex,importParsed,undoImport,findTx,addManual,
-  cardMatch,ledger,monthStats,expectedIncome,recurring,planStatus,months,transferPairs,installments,migrate,setImportKind,kindOf,roleOf,allTx,catOf,matchKw};
+  cardMatch,ledger,monthStats,expectedIncome,recurring,recurringIncome,planStatus,months,transferPairs,installments,migrate,setImportKind,kindOf,roleOf,allTx,catOf,matchKw};
 if(typeof module!=="undefined"&&module.exports)module.exports=E;else root.NNE=E;
 })(typeof window!=="undefined"?window:globalThis);
 
@@ -795,6 +805,7 @@ const ymLabel=ym=>{const [y,m]=ym.split("-");return MONTHS[+m-1]+" "+y};
 const ymShort=ym=>{const [y,m]=ym.split("-");return MONTHS[+m-1].slice(0,3)+"׳ "+y.slice(2)};
 const dLabel=d=>{if(!d)return "";const [y,m,dd]=d.split("-");return +dd+"."+ +m+"."+y.slice(2)};
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const nmOf=(key,fb)=>(S.settings.names||{})[key]||fb;
 const catName=id=>id==="_none"?"לא מסווג":id==="cardGap"?"פער אשראי לבדיקה":id==="card"?"אשראי שעדיין בלי פירוט":(E.catOf(S,id)?.name||id);
 const today=()=>new Date().toISOString().slice(0,10);
 function toast(msg){const el=document.createElement("div");el.className="toast";el.setAttribute("role","status");el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3400)}
@@ -1094,13 +1105,15 @@ function vTx(){
 function vFixed(){
   if(!monthsAll().length)return vHome();
   const r=E.recurring(S);const planned=new Set(S.settings.fixedPlan.map(p=>p.key));const ps=stats(U.ym).plan;
-  const row=x=>`<div class="lrow"><span class="n">${esc(x.last.desc)}</span><span class="num">${ils(x.avg)}</span><span class="s">${x.so?`<span class="tag ok">הוראת קבע</span>`:""}<span>${esc(catName(x.cat||"_none"))} · ${x.months} ${x.months===1?"חודש":"חודשים"}${x.stable?"":" · סכום משתנה"}</span>${planned.has(x.key)?`<span class="tag ok">אושרה</span>`:`<button class="btn ghost sm" data-act="planAdd" data-k="${esc(x.key)}">לאשר כקבועה</button>`}</span></div>`;
+  const ri=E.recurringIncome(S);
+  const row=x=>`<div class="lrow"><span class="n">${esc(nmOf(x.key,x.last.desc))}</span><span class="num">${ils(x.avg)}</span><span class="s">${x.so?`<span class="tag ok">הוראת קבע</span>`:""}<span>${esc(catName(x.cat||"_none"))} · ${x.months} ${x.months===1?"חודש":"חודשים"}${x.stable?"":" · סכום משתנה"}</span>${x.inc?"":planned.has(x.key)?`<span class="tag ok">אושרה</span>`:`<button class="btn ghost sm" data-act="planAdd" data-k="${esc(x.key)}">לאשר כקבועה</button>`}<button class="btn ghost sm" data-act="recEdit" data-k="${esc(x.key)}">עריכה</button></span></div>`;
   return `${monthBar()}<h1>מה יורד כל חודש</h1><div class="grid two">
   <div class="card hero"><div class="lbl">קבועות שאישרתם · ${esc(ymLabel(U.ym))}</div><div class="big num">${ils(ps.paid+ps.expected)}</div><p class="small" style="margin:8px 0 0;opacity:.85">שולם <span class="num">${ils(ps.paid)}</span> · עוד צפוי <span class="num">${ils(ps.expected)}</span></p></div>
   <div class="card tint"><h2>איך זה נספר</h2><p class="small">הרשימה למטה מזוהה מתוך תנועות שכבר נקלטו, ולכן היא לא מתווספת לסכומים. כשמאשרים הוצאה כקבועה, היא מופיעה כ"צפויה" עד שהחיוב יורד, ואז עוברת ל"שולם". היא נספרת פעם אחת בלבד.</p></div>
-  <div class="card span2"><h2>קבועות שאישרתם</h2>${ps.items.length||S.settings.fixedPlan.length?S.settings.fixedPlan.map(p=>{const it=ps.items.find(i=>i.p.id===p.id);const st=it?.status;return `<div class="lrow"><span class="n">${esc(p.name)}</span><span class="num">${ils(it?it.amt:p.amt)}</span><span class="s"><span class="tag ${st==="paid"?"ok":st==="missing"?"warn":""}">${st==="paid"?"שולם החודש":st==="expected"?"צפוי לרדת":st==="missing"?"לא ירד בחודש הזה":"לא פעיל בחודש הזה"}</span><label class="small">סכום צפוי <input type="number" inputmode="decimal" data-plan="${esc(p.id)}" value="${p.amt/100}" style="width:110px;min-height:36px;display:inline-block"></label><button class="btn ghost sm" data-act="planDel" data-id="${esc(p.id)}">הסרה</button></span></div>`}).join(""):`<p class="muted small">עוד לא אישרתם. בחרו מהרשימה למטה.</p>`}</div>
+  <div class="card span2"><h2>קבועות שאישרתם</h2>${ps.items.length||S.settings.fixedPlan.length?S.settings.fixedPlan.map(p=>{const it=ps.items.find(i=>i.p.id===p.id);const st=it?.status;return `<div class="lrow"><span class="n">${esc(p.name)}</span><span class="num">${ils(it?it.amt:p.amt)}</span><span class="s"><span class="tag ${st==="paid"?"ok":st==="missing"?"warn":""}">${st==="paid"?"שולם החודש":st==="expected"?"צפוי לרדת":st==="missing"?"לא ירד בחודש הזה":"לא פעיל בחודש הזה"}</span><label class="small">סכום צפוי <input type="number" inputmode="decimal" data-plan="${esc(p.id)}" value="${p.amt/100}" style="width:110px;min-height:36px;display:inline-block"></label><button class="btn ghost sm" data-act="recEdit" data-k="${esc(p.key)}">עריכה</button><button class="btn ghost sm" data-act="planDel" data-id="${esc(p.id)}">הסרה</button></span></div>`}).join(""):`<p class="muted small">עוד לא אישרתם. בחרו מהרשימה למטה.</p>`}</div>
   <div class="card"><h2>הוראות קבע שזוהו</h2><p class="small muted">ממוצע לחודש מתוך התנועות שנקלטו</p>${r.filter(x=>x.so).map(row).join("")||`<p class="muted small">לא זוהו עדיין.</p>`}</div>
-  <div class="card"><h2>תשלומים חוזרים</h2><p class="small muted">עסקים שחזרו ביותר מחודש אחד</p>${r.filter(x=>!x.so).map(row).join("")||`<p class="muted small">צריך פלטים של לפחות שני חודשים.</p>`}</div></div>`;
+  <div class="card"><h2>תשלומים חוזרים</h2><p class="small muted">עסקים שחזרו ביותר מחודש אחד</p>${r.filter(x=>!x.so).map(row).join("")||`<p class="muted small">צריך פלטים של לפחות שני חודשים.</p>`}</div>
+  <div class="card span2"><h2>הכנסות חוזרות</h2><p class="small muted">כסף שנכנס ביותר מחודש אחד מאותו מקור. ממוצע לחודש, רק לתצוגה.</p>${ri.map(row).join("")||`<p class="muted small">לא זוהו עדיין. צריך פלטים של לפחות שני חודשים.</p>`}</div></div>`;
 }
 
 /* ---------- upload ---------- */
@@ -1397,6 +1410,19 @@ function editSheet(id){
   ${groups.map(([k,l])=>{const cs=S.cats.filter(c=>c.kind===k);return cs.length?`<p class="small muted" style="margin:10px 0 6px">${l}</p><div class="chips">${cs.map(c=>`<button class="chip${t.cat===c.id?" on":""}" data-act="setCat" data-id="${esc(t.id)}" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join("")}</div>`:""}).join("")}
   <div class="row" style="margin-top:16px"><button class="btn ghost sm" data-act="togSo" data-id="${esc(t.id)}">${t.so?"לא הוראת קבע":"לסמן כהוראת קבע"}</button><button class="btn ghost sm" data-act="togFx" data-id="${esc(t.id)}">${t.fx===true?"לסמן כמשתנה":"לסמן כקבועה"}</button><button class="btn ghost sm" data-act="togOne" data-id="${esc(t.id)}">${t.oneOff?"לא חד-פעמית":"לסמן כחד-פעמית"}</button><button class="btn ghost sm" data-act="split" data-id="${esc(t.id)}">${t.split?"עריכת הפיצול":"פיצול לכמה קטגוריות"}</button><button class="btn ghost sm" data-act="flip" data-id="${esc(t.id)}">הפיכת סימן</button><button class="btn ghost sm" data-act="delAsk" data-id="${esc(t.id)}">מחיקה</button><button class="btn sm" data-act="close">סגירה</button></div>`);
 }
+function recSheet(key){
+  const rx=[...E.recurring(S),...E.recurringIncome(S)].find(x=>x.key===key);const p=S.settings.fixedPlan.find(x=>x.key===key);
+  const txs=E.allTx(S).filter(t=>t.k===key);const last=rx?.last||txs[0];if(!last&&!p)return;
+  const cur=rx?.cat||last?.cat||p?.cat||"";const inc=rx?.inc||(last&&last.amt>0);
+  const groups=inc?[["income","הכנסות"],["saving","חיסכון"],["transfer","העברות בין החשבונות שלנו"]]:[["expense","הוצאות מחיה"],["debt","חובות"],["saving","חיסכון"],["card","חיוב אשראי כולל"],["transfer","העברות בין החשבונות שלנו"]];
+  openSheet(`<h3>עריכת ${inc?"הכנסה":"הוצאה"} חוזרת</h3><p class="small muted">בפלט: ${esc(last?.desc||p?.name||key)} · ${txs.length} תנועות</p>
+  <div class="fields" style="margin-top:10px"><label class="f">שם שיוצג<input type="text" id="rName" value="${esc(p?.name&&p.name!==last?.desc?p.name:nmOf(key,last?.desc||""))}" placeholder="למשל: שכר דירה"></label>
+  ${p?`<label class="f">סכום צפוי לחודש (₪)<input type="text" inputmode="decimal" id="rAmt" value="${p.amt/100}"></label>`:""}</div>
+  <input type="hidden" id="rCat" value="${esc(cur)}">
+  ${groups.map(([k,l])=>{const cs=S.cats.filter(c=>c.kind===k);return cs.length?`<p class="small muted" style="margin:10px 0 6px">${l}</p><div class="chips">${cs.map(c=>`<button class="chip${cur===c.id?" on":""}" data-act="recPick" data-c="${esc(c.id)}">${esc(c.name)}</button>`).join("")}</div>`:""}).join("")}
+  <p class="small muted" style="margin-top:10px">הקטגוריה תחול על כל ${txs.length} התנועות האלה, וגם על תנועות כאלה שייקלטו בעתיד.</p>
+  <div class="row" style="margin-top:12px"><button class="btn sm" data-act="recSave" data-k="${esc(key)}">שמירה</button><button class="btn ghost sm" data-act="close">ביטול</button></div>`);
+}
 function addSheet(){
   openSheet(`<h3>תנועה ידנית</h3><div class="fields" style="margin-top:10px"><label class="f">תאריך<input type="text" id="mD" value="${today()}" dir="ltr" placeholder="2026-11-27"></label><label class="f">תיאור<input type="text" id="mT" placeholder="למשל: מזומן לשוק"></label><label class="f">סכום (₪)<input type="text" inputmode="decimal" id="mA" placeholder="200"></label></div>
   <div class="seg" style="margin-top:12px"><button class="on" data-act="mSign" data-s="-1">הוצאה</button><button data-act="mSign" data-s="1">הכנסה</button></div>
@@ -1554,6 +1580,16 @@ document.addEventListener("click",async e=>{
     case "upReset":U.upload=null;render();break;
     case "commit":commit();break;
     case "edit":editSheet(b.dataset.id);break;
+    case "recEdit":recSheet(b.dataset.k);break;
+    case "recPick":$("#rCat").value=b.dataset.c;document.querySelectorAll('[data-act="recPick"]').forEach(x=>x.classList.toggle("on",x===b));break;
+    case "recSave":{const key=b.dataset.k;const name=$("#rName").value.trim();const c=$("#rCat").value;const p=S.settings.fixedPlan.find(x=>x.key===key);const touched=new Set();
+      const N=S.settings.names=S.settings.names||{};const old=nmOf(key,"");if(name)N[key]=name;else delete N[key];
+      if(p){if(name)p.name=name;if($("#rAmt")){const v=E.parseAmt($("#rAmt").value);if(v!==null&&v>=0)p.amt=v}if(c)p.cat=c}
+      const blocked=[];
+      if(c){S.rules=S.rules.filter(r=>r.key!==key);S.rules.unshift({key,cat:c});
+        for(const x of E.allTx(S))if(x.k===key&&x.cat!==c){const ym=E.ymOf(x.d);if(isClosed(ym)){blocked.push(ym);continue}x.cat=c;x.src="user";touched.add(ym)}}
+      log(`עריכת "${name||key}"${c?" · "+catName(c):""}`);mark("meta",...touched);closeSheet();render();
+      toast(blocked.length?`נשמר. ${new Set(blocked).size} חודשים סגורים לא שונו.`:"נשמר");break}
     case "close":closeSheet();break;
     case "setCat":{const t=E.findTx(S,b.dataset.id);const c=b.dataset.c;t.cat=c;t.src="user";const touched=new Set([E.ymOf(t.d)]);
       if($("#learn")?.checked&&t.k){S.rules=S.rules.filter(r=>r.key!==t.k);S.rules.unshift({key:t.k,cat:c});let n=0;
@@ -1570,7 +1606,7 @@ document.addEventListener("click",async e=>{
     case "mSign":mSign=+b.dataset.s;b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));break;
     case "mSave":{const d=E.parseDate($("#mD").value),v=E.parseAmt($("#mA").value),desc=$("#mT").value.trim()||"תנועה ידנית";if(!d||!v){toast("צריך תאריך וסכום ברורים");break}
       const t=E.addManual(S,{d,desc,amt:mSign*Math.abs(v)});U.ym=E.ymOf(d);mark(E.ymOf(d));closeSheet();render();break}
-    case "planAdd":{const r=E.recurring(S).find(x=>x.key===b.dataset.k);if(!r)break;S.settings.fixedPlan.push({id:uid(),key:r.key,name:r.last.desc,amt:r.med,cat:r.cat});mark("meta");render();toast("נוספה לקבועות");break}
+    case "planAdd":{const r=E.recurring(S).find(x=>x.key===b.dataset.k);if(!r)break;S.settings.fixedPlan.push({id:uid(),key:r.key,name:nmOf(r.key,r.last.desc),amt:r.med,cat:r.cat});mark("meta");render();toast("נוספה לקבועות");break}
     case "planDel":S.settings.fixedPlan=S.settings.fixedPlan.filter(p=>p.id!==b.dataset.id);mark("meta");render();break;
     case "undoAsk":{const r=S.imports.find(x=>x.id===b.dataset.id);const n=E.allTx(S).filter(t=>t.file===r.id).length;confirmSheet("ביטול ייבוא",`${n} התנועות מהקובץ "${esc(r.name)}" יוסרו והסכומים יחושבו מחדש. תנועות מקבצים אחרים לא ייפגעו. סיווגים ידניים של התנועות האלה יאבדו.`,"undo",`data-id="${esc(r.id)}"`,"ביטול הייבוא");break}
     case "undo":{const nm=S.imports.find(x=>x.id===b.dataset.id)?.name;const r=E.undoImport(S,b.dataset.id);log(`ביטול ייבוא "${nm}" (${r.removed} תנועות)`);mark("meta",...r.touched);closeSheet();render();toast(`הוסרו ${r.removed} תנועות`);break}
@@ -1598,6 +1634,7 @@ $("#backupIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if
     S.settings={...S.settings,...v.settings};S.cats=v.cats||S.cats;S.rules=v.rules||[];S.imports=v.imports||[];S.months=v.months;old.forEach(k=>{if(!S.months[k])S.months[k]=[]});E.migrate(S);
     mark("meta",...new Set([...old,...Object.keys(v.months)]));U.ym=null;$("#note").innerHTML="";render();toast("הגיבוי שוחזר")}catch(err){toast("זה לא נראה כמו קובץ גיבוי של המערכת")}};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+const flushNow=()=>{if(dirty.size){clearTimeout(tmr);flush()}};document.addEventListener("visibilitychange",()=>{if(document.hidden)flushNow()});addEventListener("pagehide",flushNow);
 load().then(()=>{invalidate();render()});
 }
 
