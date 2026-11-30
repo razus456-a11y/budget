@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300827-4850b4">
+<meta name="app-version" content="202611300838-ee7d46">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -223,7 +223,7 @@ const CATS0=[
 const KIND_LABEL={expense:"הוצאות מחיה",debt:"תשלומי חובות",saving:"חיסכון",income:"הכנסות",transfer:"העברות פנימיות",card:"חיוב אשראי כולל"};
 // [category, keywords, sign] sign 1 = only money in, -1 = only money out. First match wins.
 const KW=[
-  ["card",["ישראכרט","מקס איט","מקס-איט","מקס פיננ","max it","max-it","ויזה כאל","כאל-","לאומי קארד","כאל ","כ.א.ל","כרטיסי אשראי","ויזה","visa","אמריקן אקספרס","דיינרס","חיוב כרטיס","מסטרקרד"],-1],
+  ["card",["ישראכרט","מקס איט","מקס-איט","מקס פיננ","max it","max-it","ויזה כאל","כאל-","לאומי קארד","כאל ","כ.א.ל","כרטיסי אשראי","ויזה","visa","אמריקן אקספרס","דיינרס","חיוב כרטיס","חיוב לכרטיס","חיוב בכרטיס","מסטרקרד","מאסטרכארד","מאסטרקארד","מסטרכארד","mastercard","ממקס","מקס פיי","כאל ויזה","אמקס","amex"],-1],
   ["salary",["משכורת","משכו","שכר ","salary","מש\"ח"],1],
   ["benefit",["ביטוח לאומי","בטוח לאומי","קצבת","החזר מס","מס הכנסה"],1],
   ["xfer",["העברה עצמית","בין חשבונות"]],
@@ -460,7 +460,8 @@ function cardMatch(st){
     if(L.links&&L.links.length){const gs=L.links.map(k=>groups.get(k)).filter(g=>g&&!used.has(g.key));gs.forEach(g=>used.add(g.key));res.set(L.id,mk(L,gs,true))}}
   for(const L of lumps){if(res.has(L.id))continue;
     const M=ymOf(L.d),want=-L.amt;const last4=(L.desc.match(/\d{4}/g)||[]);
-    const cands=[...groups.values()].filter(g=>!used.has(g.key)&&(g.cm?g.cm===M:(g.tdm===M||g.tdm===ymAdd(M,-1))));
+    // a charge that names card digits never takes the detail of a card with different digits
+    const cands=[...groups.values()].filter(g=>!used.has(g.key)&&(g.cm?g.cm===M:(g.tdm===M||g.tdm===ymAdd(M,-1)))&&(()=>{const dg=g.acct.match(/\d{4}/g)||[];return !last4.length||!dg.length||dg.some(x=>last4.includes(x))})());
     cands.sort((a,b)=>{const ha=last4.some(x=>a.acct.includes(x))?0:1,hb=last4.some(x=>b.acct.includes(x))?0:1;return ha-hb||Math.abs(a.sum-want)-Math.abs(b.sum-want)});
     const g=cands[0];
     if(!g){res.set(L.id,{L,groups:[],sum:0,diff:want,status:"none"});continue}
@@ -1056,6 +1057,8 @@ function allocSheet(id){
 function alertsFor(s){
   const a=[];
   if(s.cardUndetailed)a.push({t:`חיוב אשראי של <b class="num">${ils(s.cardUndetailed)}</b> עדיין בלי פירוט עסקאות. בינתיים הוא נספר כהוצאה אחת זמנית.`,b:"להעלאת פירוט",act:"goUpCard",primary:true});
+  {const C=cm();const ym=s.ym;const loose=[...C.lumps.values()].filter(r=>r.status==="none"&&E.ymOf(r.L.d)===ym);const fr=C.free.filter(g=>(g.cm||g.tdm)===ym||g.tdm===E.ymAdd(ym,-1));
+   if(loose.length&&fr.length)a.push({t:`חשד לכפילות: חיוב אשראי בבנק ופירוט עסקאות שלא חוברו אוטומטית (ייתכן שמספרי הכרטיס שונים). כרגע שניהם נספרים.`,b:"לחבר ידנית",act:"goCheck",primary:true})}
   if(s.cardGaps)a.push({t:`יש פער בין חיוב האשראי בבנק לבין פירוט העסקאות. הפער נספר כהוצאה לבדיקה ולא הוסתר.`,b:"לבדיקה",act:"goCheck",primary:true});
   if(s.suspects)a.push({t:`${s.suspects} תנועות נראות כמו כפילות מחשבון אחר. הן נספרות עד שתחליטו.`,b:"לבדיקה",act:"goCheck"});
   if(s.none)a.push({t:`${s.none} תנועות מחכות לסיווג. הן כבר נספרות בסכומים, תחת "לא מסווג".`,b:"לסווג",act:"goNone"});
