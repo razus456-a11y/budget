@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300914-6690f9">
+<meta name="app-version" content="202611300920-6782e5">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -1265,16 +1265,16 @@ function vAssets(){
    ${n.mortgage&&!n.hasProperty?`<p class="small muted">בלי שווי הדירה, יתרת המשכנתא מוצגת לבד. אפשר להוסיף את הדירה כנכס מסוג נדל״ן.</p>`:""}
   </div><p class="small muted" style="margin:8px 0 0">לא נכלל בכסף הזמין ולא בחישובים החודשיים. ההחזר החודשי של המשכנתא נספר בהוצאות כל חודש.</p></div>`:""}
   ${sug.map(r=>`<div class="card tint span2"><h2>יתרה מקובץ הבנק</h2>${r.bal.consistent?`<p class="small">בקובץ "${esc(r.name)}" (${esc(r.acct)}) היתרה ב-<span class="num">${esc(dLabel(r.bal.d))}</span> הייתה <b class="num">${ils(r.bal.amt,1)}</b>. בדקנו שהיתרות בקובץ תואמות לסכומים שורה אחרי שורה.</p><div class="row"><button class="btn sm" data-act="balOk" data-id="${esc(r.id)}">לאשר כיתרת עו״ש</button></div>`:`<p class="small">בקובץ "${esc(r.name)}" יש עמודת יתרה, אבל היא לא מתיישבת עם הסכומים, ולכן לא נציע אותה. אפשר להזין יתרה ידנית.</p>`}</div>`).join("")}
-  <div class="card span2"><h2>נכסים</h2>${A.map(item).join("")||`<p class="small muted">עוד לא הוזנו. מתחילים מיתרת העו״ש: עם יתרה מאומתת אפשר לראות יתרה צפויה לסוף החודש.</p>`}
-   <div class="row" style="margin-top:12px"><button class="btn sm" data-act="aEdit" data-id="" data-side="asset">הוספת נכס</button></div></div>
-  <div class="card span2"><h2>התחייבויות</h2>${D.map(item).join("")||`<p class="small muted">משכנתא, הלוואות, יתרת אשראי.</p>`}
-   <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="aEdit" data-id="" data-side="debt">הוספת התחייבות</button></div></div>
+  <div class="card span2"><h2>מה יש לנו: כסף, חסכונות ורכוש</h2><p class="small muted">יתרות בלבד. משכורות והכנסות לא נכנסות כאן, אלא בהגדרות תחת "הכנסות מתוכננות".</p>${A.map(item).join("")||`<p class="small muted">עוד לא הוזנו. מתחילים מיתרת העו״ש: עם יתרה מאומתת אפשר לראות יתרה צפויה לסוף החודש.</p>`}
+   <div class="row" style="margin-top:12px"><button class="btn sm" data-act="aEdit" data-id="" data-side="asset">הוספת חשבון, חיסכון או רכוש</button></div></div>
+  <div class="card span2"><h2>מה אנחנו חייבים</h2>${D.map(item).join("")||`<p class="small muted">משכנתא, הלוואות, יתרת אשראי.</p>`}
+   <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="aEdit" data-id="" data-side="debt">הוספת הלוואה או משכנתא</button></div></div>
   <p class="small muted span2">עו״ש נחשב עדכני 7 ימים, חיסכון והלוואות כחודש וחצי עד חודשיים, פנסיה חצי שנה, נדל״ן ורכב שנה. אחרי זה הנתון מסומן כישן ולא משמש לחישובים.</p></div>`;
 }
 function assetSheet(id,side){
   const a=(S.settings.assets||[]).find(x=>x.id===id)||{side:side||"asset",type:side==="debt"?"mortgage":"bank",asOf:today()};const T=a.side==="debt"?E.DEBT_TYPES:E.ASSET_TYPES;
   const accts=[...new Set(E.allTx(S).filter(t=>t.via==="bank").map(t=>t.acct))];
-  openSheet(`<h3>${id?"עדכון":"הוספה"}: ${a.side==="debt"?"התחייבות":"נכס"}</h3><div class="fields">
+  openSheet(`<h3>${id?"עדכון":"הוספה"}: ${a.side==="debt"?"הלוואה או משכנתא":"חשבון, חיסכון או רכוש"}</h3><div class="fields">
    <label class="f">סוג<select id="aT">${Object.entries(T).map(([k,v])=>`<option value="${k}" ${a.type===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>
    <label class="f">שם (לא חובה)<input type="text" id="aN" value="${esc(a.name||"")}"></label>
    <label class="f">${a.side==="debt"?"יתרת החוב":"שווי"} (₪)<input type="number" inputmode="decimal" id="aV" value="${a.value!=null?a.value/100:""}"></label>
@@ -1628,7 +1628,7 @@ document.addEventListener("click",async e=>{
     case "aSave":{const v=E.parseAmt($("#aV").value);const d=$("#aD").value;if(v===null||v<0||!d){toast("צריך סכום ותאריך");break}
       const L=S.settings.assets=S.settings.assets||[];let a=L.find(x=>x.id===b.dataset.id);if(!a){a={id:uid(),side:b.dataset.side};L.push(a)}
       const changed=a.value!==v||a.asOf!==d;a.type=$("#aT").value;a.name=$("#aN").value.trim();a.value=v;a.asOf=d;a.liquid=$("#aL").checked;if($("#aA"))a.acct=$("#aA").value||undefined;if(changed)a.src="manual";
-      log(`${a.side==="debt"?"התחייבות":"נכס"} "${a.name||a.type}": ${ils(v)}`);mark("meta");closeSheet();render();toast("נשמר");break}
+      log(`${a.side==="debt"?"חוב":"יתרה"} "${a.name||a.type}": ${ils(v)}`);mark("meta");closeSheet();render();toast("נשמר");break}
     case "aDelAsk":confirmSheet("מחיקה","השורה תימחק מרשימת הנכסים וההתחייבויות. התנועות לא מושפעות.","aDel",`data-id="${esc(b.dataset.id)}"`,"מחיקה");break;
     case "aDel":S.settings.assets=S.settings.assets.filter(x=>x.id!==b.dataset.id);mark("meta");closeSheet();render();break;
     case "balOk":{const r=S.imports.find(x=>x.id===b.dataset.id);const L=S.settings.assets=S.settings.assets||[];let a=L.find(x=>x.type==="bank"&&x.acct===r.acct);
