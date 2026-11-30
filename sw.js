@@ -1,5 +1,5 @@
 // next nest budget — offline cache. Pages: network first (always newest when online), files: cache with background refresh.
-const V="202611300820-3746cc";const C="nn-budget-"+V;
+const V="202611300827-4850b4";const C="nn-budget-"+V;
 const CORE=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","vendor/xlsx-0.18.5.full.min.js","vendor/pdf-3.11.174.min.js","vendor/pdf-3.11.174.worker.min.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("nn-budget-")&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300820-3746cc">
+<meta name="app-version" content="202611300827-4850b4">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -208,15 +208,16 @@ details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webki
 (function(root){
 "use strict";
 const CATS0=[
-  ["food","סופר ומכולת","expense"],["eat","אוכל בחוץ ומשלוחים","expense"],["home","דיור: שכירות / ועד בית","expense"],
-  ["arnona","ארנונה ועירייה","expense"],["util","חשמל, מים וגז","expense"],["comm","תקשורת וסלולר","expense"],
-  ["ins","ביטוחים","expense"],["health","בריאות ופארם","expense"],["fuel","רכב ודלק","expense"],["trans","תחבורה וחניה","expense"],
-  ["kids","ילדים וחינוך","expense"],["subs","מנויים ודיגיטל","expense"],["shop","קניות וביגוד","expense"],["fun","פנאי, חופשות ובילוי","expense"],
-  ["gifts","מתנות ותרומות","expense"],["fees","עמלות וריבית","expense"],["cash","משיכת מזומן","expense"],
+  ["food","סופר ומכולת","expense"],["eat","משלוחי אוכל","expense"],["home","שכירות","expense"],["vaad","ועד בית","expense"],
+  ["arnona","ארנונה","expense"],["util","חשמל","expense"],["water","מים","expense"],["gas","גז","expense"],
+  ["net","אינטרנט","expense"],["comm","סלולר","expense"],
+  ["ins","ביטוחים","expense"],["health","בריאות ופארם","expense"],["fuel","רכב ודלק","expense"],["trans","חניונים","expense"],
+  ["kids","גן ילדים","expense"],["subs","מנויים","expense"],["shop","קניות וביגוד","expense"],["fun","פנאי, חופשות ובילוי","expense"],
+  ["gifts","מתנות שנתנו","expense"],["fees","עמלות וריביות","expense"],["cash","משיכת מזומן","expense"],
   ["bit","ביט / פייבוקס","expense"],["other","הוצאה אחרת","expense"],
   ["mortgage","משכנתא","debt"],["loans","הלוואות","debt"],
   ["card","חיוב כרטיס אשראי מהבנק","card"],["save","חיסכון והשקעות","saving"],
-  ["salary","משכורת","income"],["rentIn","שכר דירה שמתקבל","income"],["benefit","קצבאות והחזרים","income"],["incOther","הכנסה אחרת","income"],
+  ["salary","משכורת","income"],["rentIn","שכר דירה שמתקבל","income"],["benefit","קצבאות והחזרים","income"],["giftIn","מתנות שקיבלנו","income"],["incOther","הכנסה אחרת","income"],
   ["xfer","העברה בין החשבונות שלנו","transfer"]
 ];
 const KIND_LABEL={expense:"הוצאות מחיה",debt:"תשלומי חובות",saving:"חיסכון",income:"הכנסות",transfer:"העברות פנימיות",card:"חיוב אשראי כולל"};
@@ -229,29 +230,34 @@ const KW=[
   ["save",["פירעון פיקדון","פרעון פקדון","פירעון פקדון","משיכה מפיקדון","משיכה מחיסכון","פדיון"],1],
   ["rentIn",["שכר דירה","שכ\"ד","שכירות","דמי שכירות"],1],
   ["mortgage",["משכנתא","משכנת","הלוואת דיור"],-1],
-  ["home",["שכר דירה","שכ\"ד","שכירות","ועד בית"],-1],
+  ["vaad",["ועד בית","ועד הבית","ועד הבנין","ועד הבניין"],-1],
+  ["home",["שכר דירה","שכ\"ד","שכירות"],-1],
   ["loans",["הלוואה","הלוואת","החזר הלוו"],-1],
   ["fees",["עמלה","עמלת","דמי ניהול","ריבית","דמי כרטיס"]],
   ["cash",["משיכת מזומן","משיכה מכספומט","כספומט","מזומן","atm"]],
   ["bit",["bit ","ביט ","paybox","פייבוקס","פיי בוקס","pepper pay"]],
   ["save",["פיקדון","פקדון","חיסכון","חסכון","קופת גמל","השתלמות","ני\"ע","ניירות ערך","השקעה"],-1],
   ["arnona",["ארנונה","עיריית","עירית","מועצה אזורית","מועצה מקומית"]],
-  ["comm",["רמי לוי תקשורת","בזק","סלקום","cellcom","פרטנר","partner","פלאפון","הוט ","hot ","yes ","גולן טלקום","012 ","019 ","we4g","אקספון"]],
-  ["util",["חברת החשמל","חשמל","חח\"י","מי ","תאגיד המים","מקורות","סופרגז","אמישראגז","פזגז"]],
+  ["comm",["הוט מובייל","hot mobile","רמי לוי תקשורת","סלקום","cellcom","פרטנר","partner","פלאפון","גולן טלקום","we4g","אקספון","019 מובייל","012 מובייל"]],
+  ["net",["אינטרנט","בזק","הוט ","hot ","yes ","012 ","019 ","סיבים","unlimited","triple c","טריפל"]],
+  ["util",["חברת החשמל","חשמל","חח\"י","electra power","אלקטרה פאוור","פזגז חשמל","סלקום אנרגיה"]],
+  ["gas",["סופרגז","אמישראגז","פזגז","דור גז","גז "]],
+  ["water",["תאגיד המים","תאגיד מים","מקורות","מי "," מים","הגיחון","מי אביבים","מי שבע","מי כרמל","מי רעננה"]],
   ["ins",["ביטוח","הראל","מגדל","כלל ","הפניקס","מנורה","איילון","ליברה","שירביט","הכשרה","aig","wesure"]],
   ["health",["מכבי","כללית","מאוחדת","לאומית","סופר-פארם","סופר פארם","super-pharm","superpharm","בית מרקחת","ניו פארם","גוד פארם","רופא","מרפאה","רפואי","אופטיק","שיניים"]],
   ["food",["שופרסל","רמי לוי","ויקטורי","יוחננוף","אושר עד","טיב טעם","מגה ","יינות ביתן","am:pm","ampm","קרפור","carrefour","חצי חינם","סטופ מרקט","מחסני השוק","פרש מרקט","קשת טעמים","זול ובגדול","סופר","מכולת","מינימרקט","ירקות","מאפי","קצבי","גוד מרקט"]],
-  ["eat",["וולט","wolt","תן ביס","10bis","cibus","סיבוס","מסעד","קפה","ארומה","גרג","פיצ","בורגר","מקדונלד","mcdonald","שווארמ","פלאפל","סושי","דומינו","קופיקס","cofix","רולדין","ביסטרו"]],
-  ["fuel",["פז ","סונול","דלק ","דור אלון","ten ","yellow","מוסך","צמיגים","רישוי","משרד התחבורה","ליסינג"]],
-  ["trans",["רב-קו","רב קו","רבקו","מוביט","moovit","גט ","gett","yango","uber","רכבת","אגד","מטרופולין","אפיקים","פנגו","pango","סלופארק","cellopark","חניון","חניה","אחוזת חוף","כביש 6","כביש חוצה","נתיבי איילון"]],
+  ["eat",["וולט","wolt","תן ביס","10bis","cibus","סיבוס","משלוחה","משלוח","מישלו","דומינו"]],
+  ["trans",["פנגו","pango","סלופארק","cellopark","חניון","חניה","חנייה","אחוזת חוף","די.אר פארק","easypark","איזי פארק"]],
+  ["fuel",["פז ","סונול","דלק ","דור אלון","ten ","yellow","מוסך","צמיגים","רישוי","משרד התחבורה","ליסינג","רב-קו","רב קו","רבקו","מוביט","moovit","גט ","gett","yango","uber","רכבת","אגד","מטרופולין","אפיקים","כביש 6","כביש חוצה","נתיבי איילון"]],
   ["kids",["גן ","גני ","צהרון","מעון","בית ספר","בי\"ס","חוג","טיפת חלב","צעצוע"]],
   ["subs",["netflix","נטפליקס","spotify","apple.com","itunes","google","youtube","amazon prime","disney","hbo","icloud","microsoft","adobe","openai","chatgpt","anthropic","claude.ai","dropbox","canva","סטינג","sting"]],
   ["shop",["amazon","aliexpress","shein","temu","zara","זארה","h&m","קסטרו","פוקס","fox ","איקאה","ikea","ace ","אייס","הום סנטר","מקס סטוק","ksp","באג ","מחסני חשמל","שקם","terminal x","טרמינל","next ","asos","ebay","iherb"]],
-  ["fun",["סינמה","קולנוע","יס פלאנט","cinema","תיאטרון","eventim","מוזיאון","קאנטרי","חדר כושר","הולמס","holmes","ספא","מלון","booking","airbnb","אל על","el al","ישראייר","ארקיע","wizz","ryanair","easyjet"]],
-  ["gifts",["תרומה","עמותת","עמותה","מתנה","מתנות"]]
+  ["fun",["מסעד","קפה","ארומה","גרג","פיצ","בורגר","מקדונלד","mcdonald","שווארמ","פלאפל","סושי","קופיקס","cofix","רולדין","ביסטרו","בר ","סינמה","קולנוע","יס פלאנט","cinema","תיאטרון","eventim","מוזיאון","קאנטרי","חדר כושר","הולמס","holmes","ספא","מלון","booking","airbnb","אל על","el al","ישראייר","ארקיע","wizz","ryanair","easyjet"]],
+  ["giftIn",["מתנה","מתנות","מזל טוב"],1],
+  ["gifts",["תרומה","עמותת","עמותה","מתנה","מתנות"],-1]
 ];
-const ICAT=[[/מזון|סופר|צריכה|מכולת/,"food"],[/מסעד|קפה|ברים|אוכל/,"eat"],[/דלק|רכב|תחבורה|חניה/,"fuel"],[/אופנה|הלבשה|ביגוד|נעל/,"shop"],[/פנאי|בידור|ספורט|תיירות|טיסות|נופש|מלונ/,"fun"],
-  [/רפואה|מרקחת|בריאות|קוסמטיקה|טיפוח/,"health"],[/ביטוח/,"ins"],[/תקשורת|סלולר|אינטרנט/,"comm"],[/עירי|ממשל|מוסדות/,"arnona"],[/חשמל וגז|גז|מים/,"util"],[/ריהוט|לבית|בית וגן|מחשבים|אלקטרוניקה/,"shop"],[/חינוך|ילדים|צעצוע/,"kids"],[/מנוי|דיגיטל|תוכנה/,"subs"]];
+const ICAT=[[/מזון|סופר|צריכה|מכולת/,"food"],[/משלוח/,"eat"],[/מסעד|קפה|ברים|אוכל/,"fun"],[/חניה|חניון/,"trans"],[/דלק|רכב|תחבורה/,"fuel"],[/אופנה|הלבשה|ביגוד|נעל/,"shop"],[/פנאי|בידור|ספורט|תיירות|טיסות|נופש|מלונ/,"fun"],
+  [/רפואה|מרקחת|בריאות|קוסמטיקה|טיפוח/,"health"],[/ביטוח/,"ins"],[/אינטרנט/,"net"],[/תקשורת|סלולר/,"comm"],[/עירי|ממשל|מוסדות/,"arnona"],[/חשמל/,"util"],[/גז/,"gas"],[/מים/,"water"],[/ריהוט|לבית|בית וגן|מחשבים|אלקטרוניקה/,"shop"],[/גן|חינוך|ילדים|צעצוע/,"kids"],[/מנוי|דיגיטל|תוכנה/,"subs"]];
 const SO_RE=/הוראת קבע|הו"ק|הו״ק|הוק |הו\.ק|הרשאה לחיוב|חיוב קבוע|הרשאה/;
 const REFUND_RE=/זיכוי|ביטול עסקה|ביטול חיוב|החזר כספי|החזר עסקה|refund/i;
 const INST_RE=/תשלום\s*(\d{1,3})\s*(?:מתוך|מ-|\/)\s*(\d{1,3})|(\d{1,3})\s*(?:מתוך|\/)\s*(\d{1,3})\s*תשלומים/;
@@ -591,8 +597,9 @@ function migrate(st){
   if(s.earners){s.incomes=s.earners.map((e,i)=>({id:"i"+(i+1),name:e.name||"",type:"salary",amount:e.amount,freq:"m",from:"",to:""}));delete s.earners}
   s.incomes=s.incomes||[];s.fixedPlan=s.fixedPlan||[];
   st.cats=st.cats||[];
-  for(const c of st.cats){const d=CATS0.find(x=>x[0]===c.id);if(d&&c.kind!==d[2])c.kind=d[2]; if(c.id==="home"&&/משכנתא/.test(c.name))c.name=d[1]; if(c.id==="card")c.name=d[1]}
+  for(const c of st.cats){const d=CATS0.find(x=>x[0]===c.id);if(d&&c.kind!==d[2])c.kind=d[2]; if(d)c.name=d[1]}
   CATS0.forEach(([id,name,kind],i)=>{if(!st.cats.some(c=>c.id===id)){const after=CATS0[i-1]?.[0];const j=st.cats.findIndex(c=>c.id===after);st.cats.splice(j+1,0,{id,name,kind})}});
+  {const ord=new Map(CATS0.map((x,i)=>[x[0],i]));const def=st.cats.filter(c=>ord.has(c.id)).sort((a,b)=>ord.get(a.id)-ord.get(b.id));st.cats=[...def,...st.cats.filter(c=>!ord.has(c.id))]}
   st.imports=st.imports||[];
   const byFile=new Map();
   for(const t of allTx(st)){
@@ -1662,8 +1669,9 @@ load().then(()=>{invalidate();render()});
 <script>
 /* install + offline (PWA only) */
 (function(){
+  const hadSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
   if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{
-    r.addEventListener("updatefound",()=>{const w=r.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="activated"&&navigator.serviceWorker.controller){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.innerHTML='יש גרסה חדשה. <button class="btn ghost sm" onclick="location.reload()">רענון</button>';document.body.appendChild(t);setTimeout(()=>t.remove(),12000)}})})}).catch(()=>{}));
+    r.addEventListener("updatefound",()=>{const w=r.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="activated"&&hadSW){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.innerHTML='יש גרסה חדשה. <button class="btn ghost sm" onclick="location.reload()">רענון</button>';document.body.appendChild(t);setTimeout(()=>t.remove(),12000)}})})}).catch(()=>{}));
   let ev=null;const hdr=document.querySelector("header.top");const b=document.createElement("button");b.className="btn sm";b.textContent="התקנה";b.hidden=true;b.style.marginInlineStart="auto";b.style.marginInlineEnd="10px";hdr&&hdr.insertBefore(b,document.getElementById("saveState"));
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.hidden=false});
   b.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;b.hidden=true};
