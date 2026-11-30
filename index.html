@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300843-0b4c71">
+<meta name="app-version" content="202611300854-80d983">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -366,7 +366,9 @@ function extract(P){
     if(m.mode==="dc"){const de=clean(r[m.debit]),cr=clean(r[m.credit]);rawA=de||cr;const dv=de?parseAmt(de):null,cv=cr?parseAmt(cr):null;
       if((de&&dv===null)||(cr&&cv===null))badAmt=true;else if(dv)amt=-Math.abs(dv);else if(cv)amt=Math.abs(cv);else if(de||cr)amt=0}
     else{rawA=clean(r[m.amount]);const v=rawA?parseAmt(r[m.amount]):null;if(rawA&&v===null)badAmt=true;else if(v!==null)amt=m.mode==="neg"?-v:v}
-    const desc=clean(r[m.desc]);const line={row:i+1,date:clean(rawD),desc:desc.slice(0,60),amount:String(rawA).slice(0,20)};
+    const desc=clean(r[m.desc]);
+    if(/^(סה["״']?כ|סך הכל|סך הכול|total)/i.test(desc)){bad.push({row:i+1,date:clean(rawD),desc:desc.slice(0,60),amount:String(rawA).slice(0,20),reason:"info",why:"שורת סיכום (לא תנועה), לא נספרה"});return}
+    const line={row:i+1,date:clean(rawD),desc:desc.slice(0,60),amount:String(rawA).slice(0,20)};
     if(!td&&(amt===null&&!badAmt)){if(clean(rawD)||rawA)bad.push({...line,reason:"info",why:"שורה בלי תאריך וסכום (כנראה כותרת או סיכום)"});return}
     if(!td){bad.push({...line,reason:"date",why:"תאריך לא תקין"});return}
     if(badAmt){bad.push({...line,reason:"amount",why:"סכום לא ברור"});return}
@@ -464,6 +466,10 @@ function cardMatch(st){
     // a charge that names card digits never takes the detail of a card with different digits
     const cands=[...groups.values()].filter(g=>!used.has(g.key)&&(g.cm?g.cm===M:(g.tdm===M||g.tdm===ymAdd(M,-1)))&&(()=>{const dg=g.acct.match(/\d{4}/g)||[];return !last4.length||!dg.length||dg.some(x=>last4.includes(x))})());
     cands.sort((a,b)=>{const ha=last4.some(x=>a.acct.includes(x))?0:1,hb=last4.some(x=>b.acct.includes(x))?0:1;return ha-hb||Math.abs(a.sum-want)-Math.abs(b.sum-want)});
+    // a charge posted a day or two across the month line (weekend/holiday): same digits and exact amount only
+    if(!cands.length){const near=[...groups.values()].filter(g=>!used.has(g.key)&&g.cm&&(g.cm===ymAdd(M,1)||g.cm===ymAdd(M,-1))&&Math.abs(g.sum-want)<=TOL&&(()=>{const dg=g.acct.match(/\d{4}/g)||[];return !last4.length||!dg.length||dg.some(x=>last4.includes(x))})());if(near.length===1)cands.push(near[0])}
+    // different card digits (e.g. a replaced card) but the exact same amount in the same charge month: same charge
+    if(!cands.length){const ex=[...groups.values()].filter(g=>!used.has(g.key)&&(g.cm?g.cm===M:(g.tdm===M||g.tdm===ymAdd(M,-1)))&&Math.abs(g.sum-want)<=TOL);if(ex.length===1)cands.push(ex[0])}
     const g=cands[0];
     if(!g){res.set(L.id,{L,groups:[],sum:0,diff:want,status:"none"});continue}
     // one bank charge can cover several cards of the same statement (same file and charge month)
@@ -803,7 +809,63 @@ function goalStatus(st,g,today){
   return {saved,fromTx,base:g.base||0,target,left,pct,eta,needed,onTrack:needed===null||!g.monthly?null:g.monthly>=needed};
 }
 
-const E={splitTx,fullMonths,simBaseline,simulate,insights,yearSummary,closeMonth,closedDrift,fileBalance,ASSET_TYPES,DEBT_TYPES,assetInfo,netWorth,bankBalance,forecast,monthEnd,addDays,dayIn,completeness,budgetOf,budgetView,suggestBudget,allocate,allocatedOf,goalStatus,combineSheets,CATS0,KW,KIND_LABEL,SO_RE,ymOf,ymAdd,keyOf,parseDate,parseAmt,parseCSV,guess,extract,classify,reclassifyAll,buildRefIndex,importParsed,undoImport,findTx,addManual,
+/* Integrity audit: re-checks every invariant the screens rely on, over all data, both views. Read-only. */
+function audit(st,opts){
+  opts=opts||{};const C=cardMatch(st);const all=allTx(st);const out=[];const TOLA=1;
+  const add=(id,title,bad,info)=>out.push({id,title,ok:!bad.length,bad:bad.slice(0,20),n:bad.length,info:!!info});
+  const ms=new Set();for(const t of all){ms.add(ymOf(t.d));if(t.td)ms.add(ymOf(t.td))}
+  const months=[...ms].filter(Boolean).sort();
+  const once=[],sums=[],cards=[],xfers=[];
+  for(const view of ["cash","deal"]){
+    const seen=new Map();
+    for(const ym of months){
+      const s=monthStats(st,ym,view,{cm:C,today:opts.today});
+      const ids=new Set();for(const e of s.entries){if(e.gap)continue;if(e.split!==undefined){if(ids.has(e.t.id))continue}ids.add(e.t.id)}
+      for(const x of s.excluded)ids.add(x.t.id);
+      for(const id of ids)seen.set(id,(seen.get(id)||0)+1);
+      const cat=Object.values(s.byCat).reduce((a,v)=>a+v,0);
+      if(cat!==s.living)sums.push(`${ym} (${view}): סכום הקטגוריות ${cat/100} ≠ הוצאות מחיה ${s.living/100}`);
+      if(s.fixed+s.variable+s.oneOff!==s.living)sums.push(`${ym} (${view}): קבועות+משתנות+חד-פעמיות ≠ הוצאות מחיה`);
+      const net=s.entries.reduce((a,e)=>a+e.amt,0);
+      if(net!==s.income-s.living-s.debt-s.saving)sums.push(`${ym} (${view}): סכום התנועות ${net/100} ≠ הכנסות פחות הוצאות, חובות וחיסכון`);
+      if(s.afterSaving!==s.income-s.living-s.debt-s.saving)sums.push(`${ym} (${view}): "נשאר" לא שווה להכנסות פחות הכל`);
+      for(const e of s.entries)if(e.role==="transfer")xfers.push(`${e.t.desc} ${e.date}`);
+    }
+    for(const t of all){const n=seen.get(t.id)||0;if(n!==1)once.push(`${t.desc} · ${t.d} · ${t.amt/100}₪ · ${view==="cash"?"תזרים":"מועד עסקה"}: ${n?"נספרה "+n+" פעמים":"לא נספרה בשום חודש"}`)}
+  }
+  for(const r of C.lumps.values()){
+    const items=r.groups.reduce((a,g)=>a.concat(g.items),[]);
+    if(r.status==="none"){if(items.length)cards.push(`${r.L.desc} ${r.L.d}: נספר כחיוב בלי פירוט אבל יש לו עסקאות`);continue}
+    const sum=items.reduce((a,t)=>a-t.amt,0);if(sum+r.diff!==-r.L.amt)cards.push(`${r.L.desc} ${r.L.d}: עסקאות ${sum/100} + פער ${r.diff/100} ≠ חיוב ${-r.L.amt/100}`);
+  }
+  const owners=new Map();for(const [id,L] of C.owner){if(owners.has(id)&&owners.get(id)!==L)cards.push("עסקה שייכת לשני חיובים");owners.set(id,L)}
+  add("once","כל תנועה נספרת בדיוק פעם אחת (בשתי שיטות החישוב)",once);
+  add("sums","הסיכומים של כל חודש שווים לתנועות שלו",sums);
+  add("card","חיוב אשראי בבנק לא נספר יחד עם הפירוט שלו",cards);
+  add("xfer","העברות בין החשבונות שלנו לא נספרות כהכנסה או הוצאה",xfers);
+  const sp=[];for(const t of all)if(t.split&&t.split.length){const s=t.split.reduce((a,p)=>a+p.amt,0);if(s!==t.amt)sp.push(`${t.desc} ${t.d}: חלקים ${s/100} ≠ ${t.amt/100}`)}
+  add("split","תנועות מפוצלות: סכום החלקים שווה לתנועה",sp);
+  const yr=[];for(const y of new Set(months.map(m=>m.slice(0,4)))){const Y=yearSummary(st,y,{cm:C,today:opts.today});if(!Y)continue;let inc=0,liv=0;for(let m=1;m<=12;m++){const s=monthStats(st,y+"-"+String(m).padStart(2,"0"),"cash",{cm:C,today:opts.today});inc+=s.income;liv+=s.living}
+    if(Y.income!==inc||Y.living!==liv)yr.push(`${y}: הסיכום השנתי לא שווה לסכום החודשים`)}
+  add("year","הסיכום השנתי שווה לסכום החודשים",yr);
+  // the same bank/card line arriving from two different files (overlapping exports) and not caught on import
+  const g=new Map();const dd=[];for(const t of all){if(isDupExcluded(t)||t.via==="gap")continue;const k=[t.acct,t.d,t.td||"",t.amt,t.k,t.ref||""].join("|");(g.get(k)||g.set(k,[]).get(k)).push(t)}
+  for(const L of g.values()){const files=new Set(L.map(t=>t.file));if(L.length>1&&files.size>1)dd.push(`${L[0].desc} · ${L[0].d} · ${L[0].amt/100}₪ · ${L.length} פעמים מ-${files.size} קבצים`)}
+  add("dups","אין תנועה שנקלטה פעמיים מקבצים חופפים",dd);
+  // information, not errors
+  const undet=[...C.lumps.values()].filter(r=>r.status==="none").map(r=>`${r.L.desc} · ${r.L.d} · ${-r.L.amt/100}₪`);
+  add("undet","חיובי אשראי שעדיין בלי פירוט (נספרים כסכום אחד)",undet,true);
+  const gaps=[...C.lumps.values()].filter(r=>r.status==="partial"&&!r.accepted).map(r=>`${r.L.desc} · ${r.L.d}: פער ${r.diff/100}₪`);
+  add("gaps","פערים בין חיוב אשראי לפירוט",gaps,true);
+  const loose=[...C.lumps.values()].filter(r=>r.status==="none");const lp=[];
+  for(const g of C.free){const gm=g.cm||g.tdm;const hit=loose.filter(r=>{const M=ymOf(r.L.d);return g.cm?Math.abs((+M.slice(0,4)*12+ +M.slice(5))-(+gm.slice(0,4)*12+ +gm.slice(5)))<=1:(gm===M||gm===ymAdd(M,-1))});if(hit.length)lp.push(`פירוט ${g.acct} (${g.sum/100}₪) לא חובר, ובאותו חודש יש חיוב בלי פירוט: ${hit.map(r=>r.L.desc).join(", ")}. ייתכן שהם אותו חיוב ונספרים פעמיים`)}
+  add("loose","פירוט אשראי שלא חובר לחיוב בבנק (חשד לכפל)",lp);
+  add("none","תנועות בלי סיווג (נספרות תחת לא מסווג)",all.filter(t=>!t.cat&&!(t.split&&t.split.length)).map(t=>`${t.desc} · ${t.d}`),true);
+  add("susp","חשד לכפילות בין שני חשבונות, מחכה להחלטה",all.filter(t=>t.dupState==="suspect").map(t=>`${t.desc} · ${t.d} · ${t.acct}`),true);
+  return out;
+}
+
+const E={audit,splitTx,fullMonths,simBaseline,simulate,insights,yearSummary,closeMonth,closedDrift,fileBalance,ASSET_TYPES,DEBT_TYPES,assetInfo,netWorth,bankBalance,forecast,monthEnd,addDays,dayIn,completeness,budgetOf,budgetView,suggestBudget,allocate,allocatedOf,goalStatus,combineSheets,CATS0,KW,KIND_LABEL,SO_RE,ymOf,ymAdd,keyOf,parseDate,parseAmt,parseCSV,guess,extract,classify,reclassifyAll,buildRefIndex,importParsed,undoImport,findTx,addManual,
   cardMatch,ledger,monthStats,expectedIncome,recurring,recurringIncome,planStatus,months,transferPairs,installments,migrate,setImportKind,kindOf,roleOf,allTx,catOf,matchKw};
 if(typeof module!=="undefined"&&module.exports)module.exports=E;else root.NNE=E;
 })(typeof window!=="undefined"?window:globalThis);
@@ -1368,7 +1430,10 @@ function vCheck(){
   const xfer=all.filter(t=>E.roleOf(S,t)==="transfer");const none=all.filter(t=>!t.cat).length;
   const st=lumps.length?{matched:lumps.filter(l=>l.status==="matched").length,partial:lumps.filter(l=>l.status==="partial").length,none:lumps.filter(l=>l.status==="none").length}:null;
   const groupLabel=g=>`${g.acct} · ${g.cm?"חיוב "+ymShort(g.cm):"עסקאות "+ymShort(g.tdm)} · ${ils(g.sum)}`;
-  return `<h1>בדיקת הנתונים שלי</h1><div class="grid two">
+  const AU=E.audit(S,{today:today()});const hard=AU.filter(c=>!c.info),fails=hard.filter(c=>!c.ok);
+  const auditCard=`<div class="card span2 ${fails.length?"pinkt":""}"><h2>בדיקת תקינות של המספרים</h2><p class="small">${fails.length?`נמצאו ${fails.length} בעיות. המספרים לא אמינים עד שזה מטופל.`:`${hard.length} מתוך ${hard.length} בדיקות תקינות. כל תנועה נספרת פעם אחת, והסיכומים תואמים לתנועות.`}</p>
+   <div class="list">${AU.filter(c=>!c.ok).map(c=>`<details class="lrow" style="display:block"><summary style="display:flex;justify-content:space-between;gap:10px;cursor:pointer"><span class="small">${esc(c.title)}</span><span class="tag ${c.ok?"ok":c.info?"":"warn"}">${c.ok?"תקין":c.info?c.n:"בעיה ("+c.n+")"}</span></summary>${c.bad.length?`<div class="small muted" style="margin-top:6px">${c.bad.map(esc).join("<br>")}${c.n>c.bad.length?"<br>ועוד "+(c.n-c.bad.length):""}</div>`:""}</details>`).join("")}<details class="lrow" style="display:block"><summary class="small" style="cursor:pointer">בדיקות שעברו (${AU.filter(c=>c.ok).length})</summary><div class="small muted" style="margin-top:6px">${AU.filter(c=>c.ok).map(c=>"✓ "+esc(c.title)).join("<br>")}</div></details></div></div>`;
+  return `<h1>בדיקת הנתונים שלי</h1><div class="grid two">${auditCard}
   <div class="card span2"><h2>תמונה כללית</h2><div class="list">
    <div class="lrow"><span class="n">תנועות שנקלטו</span><b class="num">${all.length}</b></div>
    <div class="lrow"><span class="n">קבצים שהועלו</span><b class="num">${S.imports.length}</b></div>
@@ -1381,10 +1446,10 @@ function vCheck(){
   <div class="card span2"><h2>קבצים</h2>${S.imports.length?S.imports.slice().reverse().map(r=>`<div class="lrow"><span class="n">${esc(r.name)}</span><button class="btn ghost sm" data-act="undoAsk" data-id="${esc(r.id)}">ביטול ייבוא</button>
     <span class="s"><span class="tag">${r.kind==="card"?"פירוט אשראי":"בנק"}</span><span>${esc(r.acct)}</span><span class="num">${esc(dLabel(r.from))}–${esc(dLabel(r.to))}</span><span>${r.count} נקלטו</span>${r.dup?`<span>${r.dup} כפילויות דולגו</span>`:""}${r.suspect?`<span class="tag warn">${r.suspect} חשד לכפילות</span>`:""}${r.badCount?`<span class="tag warn">${r.badCount} שורות לא נקלטו</span>`:""}${r.migrated?`<span>מגרסה קודמת</span><button class="btn ghost sm" data-act="impKind" data-id="${esc(r.id)}" data-k="${r.kind==="card"?"bank":"card"}">${r.kind==="card"?"זה בעצם פלט בנק":"זה בעצם פירוט אשראי"}</button>`:""}</span>
     ${r.badCount?`<details class="s" style="display:block"><summary>שורות שלא נקלטו</summary>${r.bad.filter(b=>b.reason!=="info").map(b=>`<div class="small">שורה ${b.row}: ${esc(b.why)} · ${esc(b.date)} · ${esc(b.desc)} · ${esc(b.amount)}</div>`).join("")}</details>`:""}</div>`).join(""):`<p class="muted small">עוד לא הועלו קבצים.</p>`}</div>
-  <div class="card span2"><h2>התאמת חיובי אשראי לפירוט</h2>${st?`<p class="small">${st.matched} הותאמו · ${st.partial} עם פער · ${st.none} עדיין בלי פירוט</p>`:`<p class="small muted">לא זוהו חיובי אשראי בפלט הבנק.</p>`}
+  <div class="card span2"><h2>התאמת חיובי אשראי לפירוט</h2>${st?`<p class="small">${st.matched} הותאמו · ${st.partial} עם פער · ${st.none} עדיין בלי פירוט</p>${st.none?`<p class="small muted">"בלי פירוט" = חיוב אשראי מהבנק שעוד לא הועלה לו קובץ פירוט של אותו כרטיס ואותו חודש. הוא נספר פעם אחת, כסכום אחד. כשתעלו את הפירוט הוא יוחלף בעסקאות לבד.</p>`:""}`:`<p class="small muted">לא זוהו חיובי אשראי בפלט הבנק.</p>`}
    ${lumps.map(l=>`<div class="lrow"><span class="n">${esc(l.L.desc)} · <span class="num">${esc(dLabel(l.L.d))}</span></span><b class="num">${ils(-l.L.amt,1)}</b>
     <span class="s"><span class="tag ${l.status==="matched"?"ok":"warn"}">${l.status==="matched"?"הותאם":l.status==="partial"?"פער של "+ils(l.diff,1):"בלי פירוט"}</span>${l.groups.length?`<span>פירוט: ${l.groups.map(g=>esc(groupLabel(g))).join(" + ")}</span>`:""}
-    <select data-link="${esc(l.L.id)}" aria-label="התאמה ידנית"><option value="">${l.manual?"התאמה ידנית":"התאמה אוטומטית"}</option>${[...C.groups.values()].map(g=>`<option value="${esc(g.key)}" ${l.groups.some(x=>x.key===g.key)&&l.manual?"selected":""}>${esc(groupLabel(g))}</option>`).join("")}<option value="__none">אין פירוט לחיוב הזה</option></select></span></div>`).join("")}
+    ${l.manual||(l.status!=="matched"&&C.free.length)?`<select data-link="${esc(l.L.id)}" aria-label="התאמה ידנית"><option value="">${l.manual?"התאמה ידנית":"התאמה אוטומטית"}</option>${[...C.groups.values()].map(g=>`<option value="${esc(g.key)}" ${l.groups.some(x=>x.key===g.key)&&l.manual?"selected":""}>${esc(groupLabel(g))}</option>`).join("")}<option value="__none">אין פירוט לחיוב הזה</option></select>`:""}</span></div>`).join("")}
    ${C.free.length?`<p class="small" style="margin-top:10px">פירוט אשראי בלי חיוב מתאים בבנק (נספר לפי העסקאות): ${C.free.map(g=>esc(groupLabel(g))).join(" · ")}</p>`:""}</div>
   ${sus.length?`<div class="card pinkt span2"><h2>חשד לכפילות</h2><p class="small">תנועה זהה (תאריך, סכום ותיאור) הופיעה בשני חשבונות שונים. אם זו אותה תנועה, החריגו אותה.</p>${sus.map(t=>`<div class="lrow"><span class="n">${esc(t.desc)} · ${esc(t.acct)}</span><b class="num">${ils(t.amt,1)}</b><span class="s"><span class="num">${esc(dLabel(t.d))}</span>${t.dupState==="dup"?`<span class="tag">מוחרגת</span><button class="btn ghost sm" data-act="dupKeep" data-id="${esc(t.id)}">בעצם זו תנועה נפרדת</button>`:`<button class="btn pink sm" data-act="dupMark" data-id="${esc(t.id)}">זו כפילות, לא לספור</button><button class="btn ghost sm" data-act="dupKeep" data-id="${esc(t.id)}">תנועה נפרדת</button>`}</span></div>`).join("")}</div>`:""}
   <div class="card"><h2>העברות פנימיות</h2><p class="small muted">לא נספרות כהכנסה או כהוצאה. ביט ופייבוקס לא נחשבים העברה פנימית אוטומטית.</p>${xfer.map(t=>`<div class="lrow"><span class="n">${esc(t.desc)}</span><span class="num">${ils(t.amt,1)}</span><span class="s">${esc(t.acct)} · <span class="num">${esc(dLabel(t.d))}</span></span></div>`).join("")||`<p class="small muted">אין.</p>`}
