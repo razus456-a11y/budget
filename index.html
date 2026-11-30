@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="תקציב הבית">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="202611300818-788031">
+<meta name="app-version" content="202611300820-3746cc">
 <title>תקציב הבית</title>
 <meta name="robots" content="noindex">
 </head>
@@ -167,6 +167,20 @@ details summary{cursor:pointer;color:var(--ink2);font-size:14px;min-height:36px;
 .tx.sel{background:var(--pinkt);outline:2px solid var(--pink);outline-offset:-2px;border-radius:12px}
 details summary{cursor:pointer}
 .wtxt{font-family:Futurism,system-ui,sans-serif;font-weight:900;font-size:clamp(18px,7cqi,26px);line-height:1.2;overflow-wrap:anywhere}
+.strip-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}.strip-h h2{margin:0}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 0 6px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.mc{flex:0 0 172px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;text-align:start;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:12px 14px;cursor:pointer}
+.mc.on{background:var(--hero);color:var(--heroink);border-color:var(--hero)}
+.mc .mh{font-weight:900;font-size:15px;margin-bottom:2px}
+.mc .r{display:flex;justify-content:space-between;gap:8px;font-size:13px}.mc .r b{font-weight:700}
+.mc .r.tot{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:5px;margin-top:2px;font-size:14px}.mc .r.tot b{font-weight:900}
+.mc .r.neg b{color:var(--pinkd)}.mc.on .r.neg b{color:#FBB6D2}
+.mc .mb{height:5px;border-radius:9px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden;margin-top:4px}.mc .mb i{display:block;height:100%;background:var(--pink);border-radius:9px}
+.kts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(max-width:560px){.kts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.kt{all:unset;cursor:pointer;background:rgb(255 255 255 / .08);border-radius:16px;padding:10px 12px;container-type:inline-size;display:flex;flex-direction:column;gap:2px}
+.kt .lbl{font-size:13px}.kt .v{font-weight:900;font-size:min(22px,14cqi)}
+details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}details.card>summary h2::after{content:" +";color:var(--muted)}details.card[open]>summary h2::after{content:" −"}
 </style>
 
 <div class="wrap" dir="rtl" lang="he">
@@ -910,48 +924,50 @@ function incomeCard(){
 }
 
 /* ---------- home (stage 5) ---------- */
+function monthStrip(ms){
+  const L=ms.map(m=>[m,stats(m)]);
+  return `<div class="strip-h"><h2>חודש מול חודש</h2><button class="btn pink sm" data-act="goUp">העלאת קבצים</button></div>
+  <div class="strip" id="strip" role="list">${L.map(([m,x])=>{const exp=x.living+x.debt;const left=x.afterSaving;
+    return `<button class="mc${m===U.ym?" on":""}" role="listitem" data-act="pickM" data-ym="${esc(m)}"><span class="mh">${esc(ymLabel(m))}</span>
+    <span class="r"><span>הכנסות</span><b class="num">${ils(x.income)}</b></span>
+    <span class="r"><span>הוצאות</span><b class="num">${ils(exp)}</b></span>
+    <span class="r"><span>חסכנו</span><b class="num">${ils(x.saving)}</b></span>
+    <span class="r tot ${left<0?"neg":""}"><span>נשאר</span><b class="num">${ils(left)}</b></span>
+    <span class="mb" aria-hidden="true"><i style="width:${x.income?Math.min(100,Math.max(0,exp)/x.income*100):100}%"></i></span></button>`}).join("")}</div>`;
+}
 function vHome(){
   const ms=monthsAll();
-  const incAlert=S.settings.incomeConfirmed?"":`<div class="card tint span2"><div class="alert"><span class="small">ההכנסות המתוכננות (<span class="num">${ils(E.expectedIncome(S,U.ym||today().slice(0,7)))}</span> בחודש) עוד לא אושרו. הן משמשות רק להשוואה, לא נספרות ככסף שנכנס.</span><button class="btn sm" data-act="goSettings">לאישור בהגדרות</button></div></div>`;
-  if(!ms.length)return `<h1>הכסף של הבית, חודש אחרי חודש</h1><div class="grid two">${incAlert}
-    <div class="card span2 empty">${IL.empty}<h2>עוד לא העליתם פלט בנק</h2><p class="muted" style="max-width:420px">מעלים קובץ Excel או CSV מהבנק או מחברת האשראי, והמערכת ממיינת כל תנועה, מזהה הוראות קבע ומראה מה נכנס ומה יצא. הקובץ נקרא כאן בדפדפן ולא נשלח לשום מקום.</p><button class="btn pink" data-act="goUp">להעלאת פלט ראשון</button></div></div>`;
+  const incAlert=S.settings.incomeConfirmed?"":`<div class="card tint span2"><div class="alert"><span class="small">הכנסות מתוכננות לא אושרו</span><button class="btn sm" data-act="goSettings">לאישור</button></div></div>`;
+  if(!ms.length)return `<h1>הכסף של הבית</h1><div class="grid two">${incAlert}
+    <div class="card span2 empty">${IL.empty}<h2>מתחילים מפלט בנק</h2><p class="muted small" style="max-width:380px">Excel, CSV או PDF מהבנק ומחברות האשראי. נקרא רק במכשיר הזה.</p><button class="btn pink" data-act="goUp">העלאת קבצים</button></div></div>`;
   const s=stats(U.ym);const cats=Object.entries(s.byCat).filter(([,v])=>v!==0).sort((a,b)=>b[1]-a[1]);const maxC=Math.max(1,...cats.map(c=>Math.abs(c[1])));
-  const tr=ms.slice(-6).map(m=>[m,stats(m)]);const maxT=Math.max(1,...tr.map(([,x])=>Math.max(x.income,x.living+x.debt)));
   const out=s.living+s.debt+Math.max(0,s.saving);const baseW=Math.max(s.income,out,1);
   const bb=E.bankBalance(S,today());const me=E.monthEnd(S,U.ym,today(),{cm:cm()});
   const comp=E.completeness(S,U.ym,s);const bv=E.budgetView(S,U.ym,U.view,{s,cm:cm(),rec:rec(),today:today()});
   const parts=[["fixed","קבועות",s.fixed,"var(--green)"],["variable","משתנות",s.variable,"var(--pink)"],["oneOff","חד-פעמיות",s.oneOff,"#FBB6D2"],["debt","חובות",s.debt,"#9DC3B5"]];
   const tot=parts.reduce((a,p)=>a+Math.max(0,p[2]),0)||1;
   const alerts=alertsFor(s);
-  const M=(id,n,v,x,na)=>`<button class="metric${na?" na":""}" data-act="explain" data-m="${id}"><span class="n">${n}</span><span class="v num">${v}</span><span class="x">${x}</span></button>`;
+  const M=(id,n,v,na)=>`<button class="metric${na?" na":""}" data-act="explain" data-m="${id}"><span class="n">${n}</span><span class="v num">${v}</span></button>`;
   const compTag=comp.level==="full"?`<span class="tag ok">נתונים מלאים</span>`:comp.level==="partial"?`<span class="tag warn">נתונים חלקיים</span>`:`<span class="tag">כדאי לבדוק</span>`;
-  return `${monthBar()}<div class="grid two">
+  const K=(id,n,v,c)=>`<button class="kt" data-act="explain" data-m="${id}"><span class="lbl"><span class="dot" style="background:${c}"></span>${n}</span><span class="v num">${v}</span></button>`;
+  return `${monthStrip(ms)}<div class="viewseg"><div class="seg" role="group" aria-label="שיטת חישוב"><button class="${U.view==="cash"?"on":""}" data-act="view" data-v="cash">לפי מועד חיוב</button><button class="${U.view==="deal"?"on":""}" data-act="view" data-v="deal">לפי מועד עסקה</button></div></div><div class="grid two">
   ${incAlert}
-  <div class="card hero span2"><div class="row" style="justify-content:space-between"><div class="lbl">${s.afterSaving>=0?"נשאר אחרי חיסכון":"חסר אחרי חיסכון"} · ${U.view==="cash"?"לפי תזרים":"לפי מועד עסקה"}</div><button class="ib" style="all:unset;cursor:pointer" data-act="explain" data-m="comp">${compTag}</button></div><div class="big num">${ils(Math.abs(s.afterSaving))}</div>
+  <div class="card hero span2"><div class="row" style="justify-content:space-between"><div class="lbl">${esc(ymLabel(U.ym))} · ${s.afterSaving>=0?"נשאר אחרי הכל":"חסר אחרי הכל"}</div><button class="ib" style="all:unset;cursor:pointer" data-act="explain" data-m="comp">${compTag}</button></div><div class="big num">${ils(Math.abs(s.afterSaving))}</div>
     <div class="meter" aria-hidden="true"><i style="width:${s.living/baseW*100}%;background:#F63485"></i><i style="width:${s.debt/baseW*100}%;background:#FBB6D2"></i><i style="width:${Math.max(0,s.saving)/baseW*100}%;background:#D7E8E1"></i></div>
-    <div class="pair"><button style="all:unset;cursor:pointer" data-act="explain" data-m="income"><div class="lbl"><span class="dot" style="background:#D7E8E1"></span>הכנסות בפועל</div><div class="v num">${ils(s.income)}</div></button>
-    <button style="all:unset;cursor:pointer" data-act="explain" data-m="living"><div class="lbl"><span class="dot" style="background:#F63485"></span>הוצאות מחיה</div><div class="v num">${ils(s.living)}</div></button></div>
-    ${comp.level!=="full"?`<p class="small" style="margin:10px 0 0">${comp.issues.map(i=>esc(i.t)).join(" · ")}</p>`:""}
+    <div class="kts">${K("income","הכנסות",ils(s.income),"#ffffff")}${K("spend","הוצאות",ils(s.living+s.debt),"#F63485")}${K("saving","חסכנו",ils(s.saving),"#D7E8E1")}${K("after","נשאר",ils(s.afterSaving),"#FBB6D2")}</div>
   </div>
-  ${alerts.length?`<div class="card pinkt span2"><h2>כדאי לבדוק</h2>${alerts.map(a=>`<div class="alert"><span class="small">${a.t}</span><button class="btn ${a.primary?"pink":"ghost"} sm" data-act="${a.act}" ${a.arg||""}>${a.b}</button></div>`).join("")}</div>`:""}
-  <div class="card span2"><h2>המספרים של ${esc(ymLabel(U.ym))}</h2>
-   ${M("income","הכנסות בפועל",ils(s.income),`כסף שנכנס מבחוץ, בלי העברות בין החשבונות ובלי משיכה מחיסכון. מתוכנן: <span class="num">${ils(s.plannedIncome)}</span>${s.plannedIncome?` · פער: <span class="num">${ils(s.incomeGap)}</span>`:""}`)}
-   ${M("living","הוצאות מחיה",ils(s.living),"הוצאות נטו אחרי זיכויים, כולל לא מסווג. בלי חיסכון, בלי העברות ובלי משכנתא והלוואות.")}
-   ${M("debt","תשלומי חובות",ils(s.debt),"משכנתא והלוואות. הפיצול לקרן וריבית לא מופיע בפלט, ולכן לא מחושב.")}
-   ${M("saving","חיסכון נטו",ils(s.saving),"הפקדות לחיסכון והשקעות, פחות משיכות מהם.")}
-   ${M("after","נשאר אחרי חיסכון",ils(s.afterSaving),"הכנסות פחות מחיה, חובות וחיסכון. זה לא יתרת העו״ש.")}
-   ${M("free","תקציב פנוי",bv.free===null?"—":ils(bv.free),bv.free===null?"עוד לא הגדרתם תקציב. לחצו כדי להגדיר.":"התקציב פחות מה שכבר הוצא ומה שעוד צפוי לרדת.",bv.free===null)}
-   ${M("pendingCharges","חיובים קבועים שעוד צפויים",s.pendingCharges?ils(s.pendingCharges):"—",S.settings.fixedPlan.length?"הוצאות קבועות שאישרתם ועוד לא ירדו החודש. לא נכלל בסכומים למעלה.":"אשרו הוצאות קבועות (בעוד) כדי לראות מה עוד צפוי לרדת.")}
-   ${M("pendingIncome","הכנסה מתוכננת שעוד לא נכנסה",s.pendingIncome?ils(s.pendingIncome):"—",s.pendingIncome?"לפי ההכנסות המתוכננות. לא נכלל בסכומים למעלה.":"אין הכנסה מתוכננת שמחכה לחודש הזה.")}
-   ${bb.ok?M("balance","יתרת עו״ש",ils(bb.value),`לפי יתרה שאישרתם ל-${esc(dLabel(bb.asOf))}${bb.after?", ועוד התנועות שאחריה":""}.`):M("balance","יתרת עו״ש","לא מוצגת",bb.why==="stale"?"היתרה שאישרתם כבר לא עדכנית (יותר מ-7 ימים). עדכנו אותה ב\"מה יש לנו?\".":"אין יתרה מאומתת, ולכן לא מציגים יתרה משוערת כאילו היא אמיתית.",true)}
-   ${me.ok?M("monthEnd","יתרה צפויה לסוף החודש",ils(me.value),"יתרה + מה שצפוי להיכנס ולצאת עד סוף החודש. בלי הוצאות משתנות."):M("monthEnd","יתרה צפויה לסוף החודש","לא מוצגת",me.why==="month"?"מחושב רק לחודש הנוכחי.":"תחושב רק עם יתרה מאומתת ועדכנית. בלי זה, כל מספר יהיה ניחוש.",true)}
-  </div>
-  <div class="card"><h2>לאן הולכות ההוצאות</h2>
+  ${alerts.length?`<div class="card pinkt span2"><h2>לבדוק</h2>${alerts.map(a=>`<div class="alert"><span class="small">${a.t}</span><button class="btn ${a.primary?"pink":"ghost"} sm" data-act="${a.act}" ${a.arg||""}>${a.b}</button></div>`).join("")}</div>`:""}
+  <div class="card"><h2>לאן הולך הכסף</h2>
     <div class="split" aria-hidden="true">${parts.map(p=>`<i style="width:${Math.max(0,p[2])/tot*100}%;background:${p[3]}"></i>`).join("")}</div>
-    <div class="list" style="margin-top:8px">${parts.map(p=>`<button class="lrow" style="all:unset;display:flex;justify-content:space-between;cursor:pointer;padding:6px 0;width:100%" data-act="explain" data-m="${p[0]}"><span class="small"><span class="dot" style="background:${p[3]}"></span>${p[1]}</span><b class="num">${ils(p[2])}</b></button>`).join("")}</div>
-    <p class="small muted" style="margin:8px 0 0">קבועות + משתנות + חד-פעמיות = הוצאות מחיה. חובות בנפרד.</p></div>
-  <div class="card"><h2>מגמה</h2><div class="trend">${tr.map(([m,x])=>`<div class="tm"><div class="ml">${esc(ymShort(m))}</div><div class="tb"><div><i style="width:${Math.max(0,x.income)/maxT*80}%;background:var(--green2)"></i><span class="num">${ils(x.income)}</span></div><div><i style="width:${Math.max(0,x.living+x.debt)/maxT*80}%;background:var(--pink)"></i><span class="num">${ils(x.living+x.debt)}</span></div></div></div>`).join("")}</div>
-    <p class="small muted" style="margin:10px 0 0"><span class="dot" style="background:var(--green2)"></span>הכנסות בפועל <span class="dot" style="background:var(--pink);margin-inline-start:10px"></span>הוצאות מחיה + חובות</p></div>
+    <div class="list" style="margin-top:8px">${parts.map(p=>`<button class="lrow" style="all:unset;display:flex;justify-content:space-between;cursor:pointer;padding:6px 0;width:100%" data-act="explain" data-m="${p[0]}"><span class="small"><span class="dot" style="background:${p[3]}"></span>${p[1]}</span><b class="num">${ils(p[2])}</b></button>`).join("")}</div></div>
+  <div class="card"><h2>עוד מספרים</h2>
+   ${M("debt","חובות (משכנתא, הלוואות)",ils(s.debt))}
+   ${M("free","תקציב פנוי",bv.free===null?"לא הוגדר":ils(bv.free),bv.free===null)}
+   ${M("pendingCharges","קבועות שעוד ירדו",s.pendingCharges?ils(s.pendingCharges):"—",!s.pendingCharges)}
+   ${M("pendingIncome","הכנסה שעוד צפויה",s.pendingIncome?ils(s.pendingIncome):"—",!s.pendingIncome)}
+   ${M("balance","יתרת עו״ש",bb.ok?ils(bb.value):"לא מאומתת",!bb.ok)}
+   ${M("monthEnd","צפי לסוף החודש",me.ok?ils(me.value):"—",!me.ok)}
+  </div>
   <div class="card span2"><h2>לפי קטגוריה</h2>${cats.length?`<div class="bars">${cats.map(([c,v],i)=>`<button class="bar${i===0?" first":""}" data-act="goCat" data-c="${esc(c)}"><span class="t">${esc(catName(c))}</span><span class="a num">${ils(v)}</span><span class="tr"><i style="width:${Math.max(1.5,Math.abs(v)/maxC*100)}%"></i></span></button>`).join("")}</div><div class="sumline"><span>סה״כ הוצאות מחיה</span><span class="num">${ils(s.living)}</span></div>`:`<p class="muted">אין הוצאות בחודש הזה.</p>`}</div>
   </div>`;
 }
@@ -1046,6 +1062,7 @@ function explain(id){
   const by=r=>L.filter(e=>e.role===r);
   if(id==="income"){title="הכנסות בפועל";list=by("income");note=`מתוכנן: ${ils(s.plannedIncome)}. ההכנסה המתוכננת לא נספרת כאן.`}
   else if(id==="living"){title="הוצאות מחיה";list=by("expense")}
+  else if(id==="spend"){title="הוצאות (מחיה + חובות)";list=L.filter(e=>e.role==="expense"||e.role==="debt");note=`${ils(s.living)} מחיה + ${ils(s.debt)} חובות`}
   else if(id==="debt"){title="תשלומי חובות";list=by("debt");note="קרן וריבית: חסר מידע בפלט, לכן לא מפוצל."}
   else if(id==="saving"){title="חיסכון נטו";list=by("saving")}
   else if(id==="surplus"||id==="after"){title=id==="after"?"נשאר אחרי חיסכון":"עודף לפני חיסכון";list=L.filter(e=>e.role!=="saving"||id==="after");note=`${ils(s.income)} הכנסות − ${ils(s.living)} מחיה − ${ils(s.debt)} חובות${id==="after"?` − ${ils(s.saving)} חיסכון`:""} = ${ils(id==="after"?s.afterSaving:s.surplus)}`}
@@ -1109,7 +1126,7 @@ function vFixed(){
   const row=x=>`<div class="lrow"><span class="n">${esc(nmOf(x.key,x.last.desc))}</span><span class="num">${ils(x.avg)}</span><span class="s">${x.so?`<span class="tag ok">הוראת קבע</span>`:""}<span>${esc(catName(x.cat||"_none"))} · ${x.months} ${x.months===1?"חודש":"חודשים"}${x.stable?"":" · סכום משתנה"}</span>${x.inc?"":planned.has(x.key)?`<span class="tag ok">אושרה</span>`:`<button class="btn ghost sm" data-act="planAdd" data-k="${esc(x.key)}">לאשר כקבועה</button>`}<button class="btn ghost sm" data-act="recEdit" data-k="${esc(x.key)}">עריכה</button></span></div>`;
   return `${monthBar()}<h1>מה יורד כל חודש</h1><div class="grid two">
   <div class="card hero"><div class="lbl">קבועות שאישרתם · ${esc(ymLabel(U.ym))}</div><div class="big num">${ils(ps.paid+ps.expected)}</div><p class="small" style="margin:8px 0 0;opacity:.85">שולם <span class="num">${ils(ps.paid)}</span> · עוד צפוי <span class="num">${ils(ps.expected)}</span></p></div>
-  <div class="card tint"><h2>איך זה נספר</h2><p class="small">הרשימה למטה מזוהה מתוך תנועות שכבר נקלטו, ולכן היא לא מתווספת לסכומים. כשמאשרים הוצאה כקבועה, היא מופיעה כ"צפויה" עד שהחיוב יורד, ואז עוברת ל"שולם". היא נספרת פעם אחת בלבד.</p></div>
+  <details class="card tint"><summary><h2 style="display:inline">איך זה נספר</h2></summary><p class="small" style="margin-top:8px">הרשימה למטה מזוהה מתוך תנועות שכבר נקלטו, ולכן היא לא מתווספת לסכומים. כשמאשרים הוצאה כקבועה, היא מופיעה כ"צפויה" עד שהחיוב יורד, ואז עוברת ל"שולם". היא נספרת פעם אחת בלבד.</p></details>
   <div class="card span2"><h2>קבועות שאישרתם</h2>${ps.items.length||S.settings.fixedPlan.length?S.settings.fixedPlan.map(p=>{const it=ps.items.find(i=>i.p.id===p.id);const st=it?.status;return `<div class="lrow"><span class="n">${esc(p.name)}</span><span class="num">${ils(it?it.amt:p.amt)}</span><span class="s"><span class="tag ${st==="paid"?"ok":st==="missing"?"warn":""}">${st==="paid"?"שולם החודש":st==="expected"?"צפוי לרדת":st==="missing"?"לא ירד בחודש הזה":"לא פעיל בחודש הזה"}</span><label class="small">סכום צפוי <input type="number" inputmode="decimal" data-plan="${esc(p.id)}" value="${p.amt/100}" style="width:110px;min-height:36px;display:inline-block"></label><button class="btn ghost sm" data-act="recEdit" data-k="${esc(p.key)}">עריכה</button><button class="btn ghost sm" data-act="planDel" data-id="${esc(p.id)}">הסרה</button></span></div>`}).join(""):`<p class="muted small">עוד לא אישרתם. בחרו מהרשימה למטה.</p>`}</div>
   <div class="card"><h2>הוראות קבע שזוהו</h2><p class="small muted">ממוצע לחודש מתוך התנועות שנקלטו</p>${r.filter(x=>x.so).map(row).join("")||`<p class="muted small">לא זוהו עדיין.</p>`}</div>
   <div class="card"><h2>תשלומים חוזרים</h2><p class="small muted">עסקים שחזרו ביותר מחודש אחד</p>${r.filter(x=>!x.so).map(row).join("")||`<p class="muted small">צריך פלטים של לפחות שני חודשים.</p>`}</div>
@@ -1386,7 +1403,9 @@ function vSet(){
 function render(){
   const ms=monthsAll();if(!U.ym||!ms.includes(U.ym))U.ym=ms[ms.length-1]||null;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===U.tab));
+  const sx=$("#strip")?.scrollLeft;
   $("#view").innerHTML=({home:vHome,tx:vTx,budget:vBudget,goals:vGoals,more:vMore}[U.tab]||vHome)();
+  const stp=$("#strip");if(stp){if(sx!==undefined)stp.scrollLeft=sx;const on=stp.querySelector(".on");if(on){const a=on.getBoundingClientRect(),c=stp.getBoundingClientRect();if(a.left<c.left||a.right>c.right)stp.scrollLeft+=a.left<c.left?a.left-c.left-8:a.right-c.right+8}}
   const q=$("#q");if(q)q.oninput=()=>{U.q=q.value;const pos=q.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
   const dr=$("#drop");if(dr){dr.ondragover=e=>{e.preventDefault();dr.classList.add("over")};dr.ondragleave=()=>dr.classList.remove("over");dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");const f=e.dataTransfer.files[0];if(f)handleFile(f)};dr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#fileIn").click()}}}
   document.querySelectorAll("[data-map]").forEach(s=>s.onchange=()=>{U.upload.map[s.dataset.map]=+s.value;render()});
@@ -1580,6 +1599,7 @@ document.addEventListener("click",async e=>{
     case "upReset":U.upload=null;render();break;
     case "commit":commit();break;
     case "edit":editSheet(b.dataset.id);break;
+    case "pickM":U.ym=b.dataset.ym;render();break;
     case "recEdit":recSheet(b.dataset.k);break;
     case "recPick":$("#rCat").value=b.dataset.c;document.querySelectorAll('[data-act="recPick"]').forEach(x=>x.classList.toggle("on",x===b));break;
     case "recSave":{const key=b.dataset.k;const name=$("#rName").value.trim();const c=$("#rCat").value;const p=S.settings.fixedPlan.find(x=>x.key===key);const touched=new Set();
