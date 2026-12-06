@@ -149,6 +149,236 @@
     apply();
   }
 
+  /* ---------- 6. Testimonials slideshow (home) ---------- */
+  function initSlideshow() {
+    var root = $('.wixui-slideshow');
+    var dataEl = document.getElementById('slideshow-data');
+    if (!root || !dataEl) return;
+    var data = JSON.parse(dataEl.textContent);
+    var wrap = $('[data-testid="slidesWrapper"]', root);
+    var scope = root.parentElement;
+    var dots = $$('a.v1smN8', scope);
+    var order = data.order, slides = data.slides;
+    var cur = wrap.firstElementChild.id;
+    var busy = false, hover = false, timer = null;
+    var DUR = 1000, PERIOD = 3030;
+    function idx() { return order.indexOf(cur); }
+    function mark(id) {
+      dots.forEach(function (a) {
+        var on = a.getAttribute('href').split('#')[1] === id;
+        a.classList.toggle('JPnvZO', on);
+        if (a.parentElement && a.parentElement.tagName === 'LI') { if (on) a.parentElement.setAttribute('aria-current', 'true'); else a.parentElement.removeAttribute('aria-current'); }
+      });
+    }
+    function go(id, dir) {
+      if (busy || id === cur || !slides[id]) return;
+      busy = true;
+      var old = wrap.firstElementChild;
+      var tpl = document.createElement('div'); tpl.innerHTML = slides[id];
+      var nu = tpl.firstElementChild;
+      wrap.appendChild(nu);
+      var W = root.getBoundingClientRect().width;
+      var opts = { duration: DUR, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' };
+      nu.animate([{ transform: 'translateX(' + dir * W + 'px)' }, { transform: 'translateX(0)' }], opts);
+      var a = old.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-dir * W) + 'px)' }], opts);
+      cur = id; mark(id);
+      wrap.setAttribute('aria-live', 'polite');
+      a.onfinish = function () { if (old.parentNode) old.parentNode.removeChild(old); nu.getAnimations().forEach(function (x) { x.cancel(); }); busy = false; };
+    }
+    function step(d) { var n = order.length; go(order[(idx() + d + n) % n], d); }
+    dots.forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); var id = a.getAttribute('href').split('#')[1]; var t = order.indexOf(id), c = idx(); go(id, t > c ? 1 : -1); restart(); });
+    });
+    var nb = $('[data-testid="nextButton"]', root), pb = $('[data-testid="prevButton"]', root);
+    if (nb) nb.addEventListener('click', function () { step(1); restart(); });
+    if (pb) pb.addEventListener('click', function () { step(-1); restart(); });
+    function restart() { clearInterval(timer); timer = setInterval(function () { if (!hover && !document.hidden) step(1); }, PERIOD); }
+    root.addEventListener('mouseenter', function () { hover = true; });
+    root.addEventListener('mouseleave', function () { hover = false; });
+    /* touch swipe */
+    var sx = null;
+    root.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) { step(dx < 0 ? 1 : -1); restart(); } });
+    restart();
+  }
+
+  /* ---------- 7. Forms: validation identical to the original; submission via CLONE_CONFIG.formEndpoint ---------- */
+  var ICON = '<svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20" class="s__8FFMum" aria-hidden="true"><path fill-rule="evenodd" d="M9.5,3 C13.084,3 16,5.916 16,9.5 C16,13.084 13.084,16 9.5,16 C5.916,16 3,13.084 3,9.5 C3,5.916 5.916,3 9.5,3 Z M9.5,4 C6.467,4 4,6.467 4,9.5 C4,12.533 6.467,15 9.5,15 C12.533,15 15,12.533 15,9.5 C15,6.467 12.533,4 9.5,4 Z M10,11 L10,12 L9,12 L9,11 L10,11 Z M10,7 L10,10 L9,10 L9,7 L10,7 Z"></path></svg>';
+  var MSG = {
+    name: 'יש להכניס שם פרטי.', phoneEmpty: 'יש להכניס מספר טלפון.', phoneBad: 'יש למלא מספר טלפון תקין.',
+    numEmpty: 'יש להכניס מספר.', answer: 'יש להכניס תשובה.', radio: 'יש לבחור אפשרות.',
+    check: 'כדי להמשיך יש לסמן את התיבה.', url: 'צריך להכניס כתובת URL, לדוגמה:‏ https://www.example.com.'
+  };
+  var errSeq = 0;
+
+  function fieldKind(el) {
+    if (el.tagName === 'TEXTAREA') return 'textarea';
+    if (el.type === 'checkbox') return 'checkbox';
+    if (el.type === 'radio') return 'radio';
+    if (el.type === 'url') return 'url';
+    if (el.type === 'phone' || el.type === 'tel' || el.getAttribute('inputmode') === 'tel') return 'phone';
+    return 'text';
+  }
+  function validate(el, kind, form) {
+    var v = (el.value || '').trim();
+    if (kind === 'checkbox') return (el.required && !el.checked) ? MSG.check : '';
+    if (kind === 'radio') return '';
+    if (kind === 'phone') {
+      if (!v) return el.required ? MSG.phoneEmpty : '';
+      var d = v.replace(/\D/g, '');
+      return /^(0\d{8,9}|972\d{8,9}|\d{9,10})$/.test(d) ? '' : MSG.phoneBad;
+    }
+    if (kind === 'url') { if (!v) return ''; return /^(https?:\/\/)?[^\s.\/]+\.[^\s]{2,}$/i.test(v) ? '' : MSG.url; }
+    if (kind === 'textarea') return (el.required && !v) ? MSG.answer : '';
+    if (!v) {
+      if (!el.required) return '';
+      var lab = (el.getAttribute('aria-label') || '') + ' ' + (el.placeholder || '');
+      return /number|נייד|טלפון|מספר/i.test(lab) ? MSG.numEmpty : MSG.name;
+    }
+    return '';
+  }
+  function errBox(el) {
+    var root = el.closest('[data-hook^="form-field-"]');
+    return root && root.querySelector('[data-hook^="field-error-"]');
+  }
+  function setError(el, kind, msg) {
+    var id = 'error-message-' + (++errSeq);
+    var html = '<div id="' + id + '" class="sZhoYxn" data-hook="errormessagewrapper-message">' + ICON + msg + '</div>';
+    clearError(el, kind);
+    if (kind === 'checkbox') {
+      var outer = el.closest('[data-hook="checkbox-wrapper"]');
+      var inner = outer && outer.querySelector('.siWs3SG');
+      if (!outer) return;
+      outer.classList.add('okuQJjM--visible', 'oBoGmWO--error', 'sidOyUv');
+      if (inner) inner.setAttribute('data-error', 'true');
+      el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id);
+      outer.insertAdjacentHTML('beforeend', html);
+      return;
+    }
+    var box = errBox(el);
+    if (box) { box.classList.add('okuQJjM--visible'); box.innerHTML = html.replace('id="' + id + '"', 'id="' + id + '"'); }
+    el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', id);
+    if (kind === 'textarea') {
+      var w = el.closest('.swou0jk'); if (w) { w.classList.add('o__2eR7iv--error', 'stKJdMO'); var c = w.firstElementChild; if (c) c.setAttribute('data-error', 'true'); }
+    } else if (kind === 'radio') {
+      var fs = el.closest('fieldset'); if (fs) fs.classList.add('sU_urEy');
+      $$('.slsuD0x', fs || document).forEach(function (r) { r.classList.add('EcSJBn'); });
+    } else {
+      var root = el.closest('[data-hook="text-field-root"]'); if (root) root.classList.add('oOpaCnY--error');
+      var core = el.closest('.siLSxkt'); if (core) { core.classList.add('oLjiDnz--error'); core.setAttribute('data-error', 'true'); }
+      el.setAttribute('data-error', 'true');
+    }
+  }
+  function clearError(el, kind) {
+    el.setAttribute('aria-invalid', 'false'); el.removeAttribute('aria-describedby');
+    if (kind === 'checkbox') {
+      var outer = el.closest('[data-hook="checkbox-wrapper"]'); if (!outer) return;
+      outer.classList.remove('okuQJjM--visible', 'oBoGmWO--error', 'sidOyUv');
+      var inner = outer.querySelector('.siWs3SG'); if (inner) inner.setAttribute('data-error', 'false');
+      var m = outer.querySelector('[data-hook="errormessagewrapper-message"]'); if (m) m.remove();
+      return;
+    }
+    var box = errBox(el); if (box) { box.classList.remove('okuQJjM--visible'); box.innerHTML = ''; }
+    if (kind === 'textarea') {
+      var w = el.closest('.swou0jk'); if (w) { w.classList.remove('o__2eR7iv--error', 'stKJdMO'); var c = w.firstElementChild; if (c) c.setAttribute('data-error', 'false'); }
+    } else if (kind === 'radio') {
+      var fs = el.closest('fieldset'); if (fs) fs.classList.remove('sU_urEy');
+      $$('.slsuD0x', fs || document).forEach(function (r) { r.classList.remove('EcSJBn'); });
+    } else {
+      var root = el.closest('[data-hook="text-field-root"]'); if (root) root.classList.remove('oOpaCnY--error');
+      var core = el.closest('.siLSxkt'); if (core) { core.classList.remove('oLjiDnz--error'); core.setAttribute('data-error', 'false'); }
+      el.setAttribute('data-error', 'false');
+    }
+  }
+
+  function initForms() {
+    $$('form').forEach(function (form) {
+      var btn = form.querySelector('[data-hook="submit-button"]');
+      if (!btn) return;
+      var fields = $$('input, textarea', form).filter(function (e) { return e.type !== 'hidden'; });
+      var radios = fields.filter(function (e) { return e.type === 'radio'; });
+      var radioFs = radios.length ? radios[0].closest('fieldset') : null;
+      function radioRequired() { return !!(radioFs && radioFs.getAttribute('aria-required') === 'true'); }
+      function check(el, onSubmit) {
+        var kind = fieldKind(el);
+        if (kind === 'radio') return true;
+        var msg = validate(el, kind, form);
+        if (msg) { setError(el, kind, msg); return false; }
+        clearError(el, kind); return true;
+      }
+      var TICK = '<svg viewBox="0 0 16 16" fill="currentColor" width="16" height="16"><path fill-rule="evenodd" d="M11.2931 4.29297L12.7072 5.70708L6.78508 11.6292L3.29297 8.13708L4.70707 6.72297L6.78508 8.80097L11.2931 4.29297Z" clip-rule="evenodd"></path></svg>';
+      function syncCheckbox(el) {
+        var outer = el.closest('[data-hook="checkbox-wrapper"]'), inner = outer && outer.querySelector('.siWs3SG'), lab = el.closest('label'), icon = lab && lab.querySelector('[data-hook="icon-wrapper"]');
+        if (!outer) return;
+        outer.classList.toggle('oBoGmWO--checked', el.checked);
+        if (inner) inner.setAttribute('data-checked', el.checked ? 'true' : 'false');
+        if (lab) lab.classList.toggle('obhD4Zw--checked', el.checked);
+        if (icon) icon.innerHTML = el.checked ? TICK : '';
+      }
+      function syncRadios() {
+        radios.forEach(function (r) {
+          var box = r.closest('.slsuD0x'), core = r.closest('[data-hook="core-radio-button"]');
+          if (box) { box.classList.toggle('oTVCZSx--checked', r.checked); box.setAttribute('data-checked', r.checked ? 'true' : 'false'); }
+          if (core) { core.classList.toggle('ohfS7BA--checked', r.checked); core.setAttribute('data-checked', r.checked ? 'true' : 'false'); }
+          r.setAttribute('aria-checked', r.checked ? 'true' : 'false');
+        });
+      }
+      fields.forEach(function (el) {
+        var kind = fieldKind(el);
+        var core0 = el.closest('.siLSxkt');
+        el.addEventListener('focus', function () {
+          if (core0) core0.classList.add('oLjiDnz--focus');
+          if (kind === 'checkbox') { var l = el.closest('label'); if (l) l.classList.add('obhD4Zw--focus'); }
+          if (kind === 'radio') { var c = el.closest('[data-hook="core-radio-button"]'); if (c) { c.classList.add('ohfS7BA--focused'); c.setAttribute('data-focused', 'true'); } }
+        });
+        el.addEventListener('blur', function () {
+          if (core0) core0.classList.remove('oLjiDnz--focus');
+          if (kind === 'checkbox') { var l = el.closest('label'); if (l) l.classList.remove('obhD4Zw--focus'); }
+          if (kind === 'radio') { var c = el.closest('[data-hook="core-radio-button"]'); if (c) { c.classList.remove('ohfS7BA--focused'); c.setAttribute('data-focused', 'false'); } }
+        });
+        if (kind === 'checkbox') el.addEventListener('change', function () { syncCheckbox(el); });
+        if (kind === 'text' || kind === 'phone' || kind === 'url' || kind === 'textarea') el.addEventListener('input', function () { el.setAttribute('data-empty-state', el.value ? 'false' : 'true'); if (core0) core0.setAttribute('data-empty-state', el.value ? 'false' : 'true'); });
+        if (kind === 'radio') { el.addEventListener('change', function () { syncRadios(); clearError(radios[0], 'radio'); }); return; }
+        el.addEventListener('blur', function () { if (kind === 'checkbox') return; if ((el.value || '').trim()) check(el); });
+        el.addEventListener(kind === 'checkbox' ? 'change' : 'input', function () {
+          if (el.getAttribute('aria-invalid') === 'true') check(el);
+        });
+      });
+      function submit() {
+        var ok = true, first = null;
+        fields.forEach(function (el) { if (!check(el, true)) { ok = false; if (!first) first = el; } });
+        if (radios.length && radioRequired() && !radios.some(function (r) { return r.checked; })) { setError(radios[0], 'radio', MSG.radio); ok = false; if (!first) first = radios[0]; }
+        if (!ok) { if (first) first.focus({ preventScroll: false }); return; }
+        send(form, fields, btn);
+      }
+      btn.addEventListener('click', function (e) { e.preventDefault(); submit(); });
+      form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+    });
+  }
+
+  function send(form, fields, btn) {
+    var cfg = window.CLONE_CONFIG || {};
+    var thanks = (cfg.thankYou && cfg.thankYou[form.getAttribute('aria-label')]) || 'תודה רבה! מבטיחה לחזור בקרוב (:';
+    var data = {}; fields.forEach(function (el, i) {
+      var lbl = el.getAttribute('aria-label') || el.placeholder || el.name || ('field' + i);
+      if (el.type === 'radio') { if (el.checked) data[(el.closest('fieldset') || {}).id || 'radio'] = lbl; }
+      else if (el.type === 'checkbox') data[lbl + '#' + i] = el.checked; else data[lbl] = el.value;
+    });
+    data._form = form.getAttribute('aria-label'); data._page = location.pathname;
+    function done() {
+      var root = form.closest('[data-hook="form-root"]') || form;
+      form.setAttribute('data-sent', 'true');
+      var box = document.createElement('div');
+      box.setAttribute('role', 'status'); box.className = 'clone-thanks'; box.textContent = thanks;
+      form.style.display = 'none'; form.parentNode.insertBefore(box, form);
+    }
+    if (!cfg.formEndpoint) { console.warn('[clone] CLONE_CONFIG.formEndpoint is not set — submission was NOT sent anywhere.', data); done(); return; }
+    btn.setAttribute('aria-disabled', 'true');
+    fetch(cfg.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
+      .catch(function () { btn.removeAttribute('aria-disabled'); alert('אירעה שגיאה בשליחת הטופס. נסו שוב או פנו אלינו בוואטסאפ.'); });
+  }
+
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); });
 })();
