@@ -117,6 +117,38 @@
     els.forEach(function (el) { io.observe(el); });
   }
 
+
+  /* ---------- 5. Scroll-driven background parallax / header fade (sampled from the original) ---------- */
+  function initScrollMotion() {
+    var data = window.__motion || {};
+    var items = Object.keys(data).map(function (id) { var el = document.getElementById(id); return el ? { el: el, pts: data[id] } : null; }).filter(Boolean);
+    if (!items.length) return;
+    function at(pts, s) {
+      if (s <= pts[0][0]) return pts[0];
+      var last = pts[pts.length - 1];
+      if (s >= last[0]) return last;
+      for (var i = 1; i < pts.length; i++) {
+        if (s <= pts[i][0]) {
+          var a = pts[i - 1], b = pts[i], t = (s - a[0]) / (b[0] - a[0]);
+          return [s, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        }
+      }
+      return last;
+    }
+    var ticking = false;
+    function apply() {
+      ticking = false;
+      var s = window.pageYOffset || document.documentElement.scrollTop || 0;
+      items.forEach(function (it) {
+        var v = at(it.pts, s);
+        it.el.style.transform = 'translate3d(0,' + v[1].toFixed(2) + 'px,0)';
+        it.el.style.opacity = v[2] === 1 ? '' : v[2].toFixed(3);
+      });
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(apply); } }, { passive: true });
+    apply();
+  }
+
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); });
 })();
