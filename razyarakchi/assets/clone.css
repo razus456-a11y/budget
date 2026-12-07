@@ -31,3 +31,5 @@
 img[style*="width: 1440px"]{width:100%!important}
 
 img[style*="width: 320px"]{width:100%!important}
+
+#MENU_AS_CONTAINER li.clone-sub-open>ul{display:block!important;opacity:1!important}

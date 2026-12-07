@@ -87,7 +87,10 @@
     });
     /* collapsible sub-items inside the mobile menu */
     $$('[aria-haspopup="true"][aria-expanded]', menu).forEach(function (b) {
-      b.addEventListener('click', function () { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
+      var li = b.closest('li'), wrap = b.parentNode;
+      function tg() { var on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on ? 'true' : 'false'); if (li) li.classList.toggle('clone-sub-open', on); }
+      b.addEventListener('click', function (e) { e.stopPropagation(); tg(); });
+      if (wrap) wrap.addEventListener('click', function (e) { if (e.target.closest('a[href]') || e.target.closest('button')) return; tg(); });
     });
   }
 
