@@ -5,9 +5,9 @@
 #comp-l4y281yl{
   pointer-events:auto;
   position:fixed!important;left:50%!important;right:auto!important;top:12px!important;
-  width:calc(100vw - 80px)!important;max-width:1500px;height:76px!important;
+  width:max-content!important;max-width:calc(100vw - 24px);height:62px!important;
   margin:0!important;transform:translateX(-50%)!important;
-  background:#262626!important;border-radius:42px!important;padding:0 24px!important;
+  background:#262626!important;border-radius:36px!important;padding:0 14px!important;
   display:flex!important;align-items:center;justify-content:center;
   box-shadow:0 8px 28px rgba(0,0,0,.28);
   z-index:60;
@@ -24,3 +24,6 @@
 #comp-l4y281ylmoreContainer li{background:transparent!important;border-radius:999px;padding:0 6px}
 #comp-l4y281ylmoreContainer li:hover{background:rgba(255,255,255,.14)!important}
 #comp-l4y281ylmoreContainer p{color:#fff!important}
+
+/* Backgrounds captured at a 1440px viewport must stretch to the real viewport */
+img[style*="width: 1440px"]{width:100%!important}
