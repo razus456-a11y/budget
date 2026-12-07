@@ -29,3 +29,5 @@
 
 /* Backgrounds captured at a 1440px viewport must stretch to the real viewport */
 img[style*="width: 1440px"]{width:100%!important}
+
+img[style*="width: 320px"]{width:100%!important}
