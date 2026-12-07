@@ -382,6 +382,32 @@
       .catch(function () { btn.removeAttribute('aria-disabled'); alert('אירעה שגיאה בשליחת הטופס. נסו שוב או פנו אלינו בוואטסאפ.'); });
   }
 
+  /* ---------- 8. Floating WhatsApp chat bubble + scroll-progress ring ---------- */
+  function initFloaters() {
+    var wa = $('#pinnedBottomLeft a[href*="wa.me"]');
+    if (wa) {
+      var b = document.createElement('div'); b.className = 'wa-bubble'; b.setAttribute('aria-hidden', 'true');
+      b.innerHTML = '<span class="wa-dots"><i></i><i></i><i></i></span><span class="wa-msg">היי! אפשר לשאול אותי הכל (:</span>';
+      document.body.appendChild(b);
+      var dot = document.createElement('span'); dot.className = 'wa-badge'; wa.appendChild(dot);
+      var run = function () {
+        var r = wa.getBoundingClientRect();
+        b.style.left = Math.round(r.right + 10) + 'px'; b.style.bottom = Math.round(innerHeight - r.bottom + 6) + 'px';
+        b.className = 'wa-bubble typing';
+        setTimeout(function () { b.className = 'wa-bubble msg'; }, 1600);
+        setTimeout(function () { b.className = 'wa-bubble'; }, 6200);
+      };
+      setTimeout(run, 2500); setInterval(run, 14000);
+    }
+    var up = $('#pinnedBottomRight [data-anchor="SCROLL_TO_TOP"]');
+    var box = up && up.parentNode;
+    if (box) {
+      box.classList.add('up-ring');
+      var upd = function () { var h = document.documentElement.scrollHeight - innerHeight; box.style.setProperty('--p', h > 0 ? Math.min(100, Math.max(0, (window.pageYOffset / h) * 100)).toFixed(1) : 0); };
+      addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+    }
+  }
+
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); });
 })();
