@@ -213,7 +213,7 @@ html,body{margin:0;background:var(--bg)}
     av.style.background = d.bg;
     var im = el('img', '', av); im.alt = ''; im.onerror = function(){ im.remove(); av.classList.add('fb'); av.textContent = d.n.charAt(0); }; im.src = IMG[it[1]];
     var nm = el('div', 'nm', a);
-    el('b', '', nm).textContent = d.n;
+    var SL={g:'branding-gilijagar',m:'branding-moranklapper',o:'branding-ortalamos',s:'branding-sivan-luzon',p:'brandingf-prashkovsky'};var nb=el('b','',nm);var na=el('a','',nb);na.textContent=d.n;na.href='../../'+SL[it[1]]+'/index.html';na.target='_top';na.style.cssText='color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px';
     el('i', '', nm).textContent = ' | ';
     el('span', '', nm).textContent = d.r;
     var qp = el('p', 'q', a);
