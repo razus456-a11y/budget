@@ -1,1 +1,24 @@
 .clone-thanks{text-align:center;font-weight:700;padding:30px 20px;font-size:20px;line-height:1.5;direction:rtl}
+
+/* ---------- Floating pill menu (desktop) ---------- */
+#SITE_HEADER{min-height:123px;pointer-events:none}
+#comp-l4y281yl{
+  pointer-events:auto;
+  position:fixed!important;left:50%!important;right:auto!important;top:20px!important;
+  width:max-content!important;max-width:calc(100vw - 24px);height:auto!important;
+  margin:0!important;transform:translateX(-50%)!important;
+  background:#000!important;border-radius:999px!important;padding:7px 8px!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.28);
+  z-index:60;
+}
+#comp-l4y281yl .pols_4,#comp-l4y281yl ul.wTjmlM{position:static!important;width:auto!important;height:auto!important}
+#comp-l4y281ylitemsContainer{display:flex!important;flex-direction:row;align-items:center;gap:0;margin:0;padding:0}
+#comp-l4y281ylitemsContainer>li.epfw99{width:auto!important;padding:0 11px;border-radius:999px;white-space:nowrap}
+#comp-l4y281ylitemsContainer>li.epfw99 a,#comp-l4y281ylitemsContainer>li.epfw99 .wNTNML{border-radius:999px}
+#comp-l4y281ylitemsContainer p.VhM8Ji{color:#fff}
+#comp-l4y281ylitemsContainer>li.epfw99:hover{background:rgba(255,255,255,.14)}
+#comp-l4y281yldropWrapper{margin-top:6px}
+#comp-l4y281ylmoreContainer{background:#000!important;border-radius:22px;padding:8px 6px!important;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#comp-l4y281ylmoreContainer li{background:transparent!important;border-radius:999px;padding:0 6px}
+#comp-l4y281ylmoreContainer li:hover{background:rgba(255,255,255,.14)!important}
+#comp-l4y281ylmoreContainer p{color:#fff!important}

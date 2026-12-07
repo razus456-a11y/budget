@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  /* פונט המותג מוטמע – עובד גם בנייד (מכיל רק את האותיות של "הכי מבוקש") */
+  @font-face {
+    font-family: 'Futurism';
+    src: url("data:font/woff;base64,d09GRk9UVE8AAASgAAwAAAAABKQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAABJAAAAdEAAAHxLboQmUdERUYAAAQ8AAAAFgAAABYAEgAKR1BPUwAABFQAAAAgAAAAIER2THVHU1VCAAAEdAAAACoAAAAqpv60+E9TLzIAAAN4AAAAUgAAAGBvrmxIY21hcAAAA9QAAABSAAAAbB1eDKxoZWFkAAAC+AAAADYAAAA2ILXi6mhoZWEAAANYAAAAIAAAACQGdQKCaG10eAAAAzAAAAAoAAAAKBMwAfJtYXhwAAABHAAAAAYAAAAGAApQAG5hbWUAAAPMAAAABgAAAAYABgAAcG9zdAAABCgAAAATAAAAIP+4ADIAAFAAAAoAAHicNc4/aBNhGAbw77tevispfKHCHYXa3GkyaPqHNvZoMrS99EslRUUUCw7tkLahvRKbeGnETKVdjIuiCP4ZdBFcnJykGHApKQ6iiFirm7jVoYi+H31vKOlRnuEHDy+8DyWqQiilneerq1XPrdzov1pYrBbzXqs8JSNExqiMK7JL9V/i85Pq24OLIZiL3JMbJ8DtJGFK2yNGT7w3mb65Xl1xB+3sUMBwgB2QDpgImDxiciQgLUrlmucuLq1aM2fmZ85aycHkkDVXszLF0op1LV/LewNWpli0jm4qlleoFLxbhYWB48nW8WRCW7mjkbBCKFGJRnqITcbJBVImL0iDUvmV4wdek+2yruM3AXdR4gMhE18cxpvytiHr/riAfd/R8IkBjTFsaBxffTa+y/oo47i5DWV9B16PMX4FkgaYe3+gD/oTe2ia2Cb22d+PU6hiWy4XM+OC8d/wq/XonfjBLvtOaIc1pROCbvZpczplYgmzAh7CGw26s7vYEeVN+VjWdf+6gAN2zndCuwwf4bAuZ0f9WY1DQj6FZzqG7RFUbPH+Zzm6zf5vbf0z4fQExrQpdzkXvXSfwYaDaxqmoAMV6IU+CIMCqSisZTQu1/VDcIDJ/AAAAAABAAAAAQAAUA9WKV8PPPUAAwPoAAAAAN97T64AAAAA33tPrv3w/vYEuAO4AAAAAwACAAAAAAAABC4ARgC3AAAB2wApAikAOQDaAEYAxwA9AbMALgJHACcCKQA/AoMAM3icY2BkYGA+9V+KgYHl2d8P/8pZdjAwMqACLgCrwQb7eJxjYGb8wziBgZWBg6mLKYKBgcEbQjPGMRgx/GVgYGBgZYABDkYGJBDqHe7H4MCgwPqS6cF/KYZXzKcYnjEwMIDVMC5jqmFgYFBgYAYAdFsNxgAAAAAAAAAGAAB4nF2MsQmAQBTF4p2/F3GAsxQFcRvXFrQQQbASV3jNF64S0wRSBAhABBoiRXbJDNRURALJFttst8NOu+1xh9zWb/NLk0YN6tWpVcqnHy/QZBseAAB4nGNgZgCD/1sZjBiwAAAswgHqAAABAAAADAAAAAAAAAACAAEAAgAJAAEAAAABAAAACgAcAB4AAURGTFQACAAEAAAAAP//AAAAAAAAAAEAAAAKACYAKAACREZMVAAOaGVicgAYAAQAAAAA//8AAAAAAAAAAAAAAAA=") format("woff");
+    font-weight: 400 600;
+    font-style: normal;
+    font-display: block;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: transparent !important;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    direction: rtl;
+    font-family: 'Futurism', 'Heebo', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  .badge {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: #262626;
+    color: #FFFFFF;
+    font-family: 'Futurism', 'Heebo', Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    font-synthesis: none;
+    letter-spacing: 0.3px;
+    line-height: 1;
+    padding: 9px 20px 9px 18px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .badge::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.22) 50%, transparent 70%);
+    transform: translateX(-120%);
+    animation: shine 3.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .live-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #DEF243;
+    flex-shrink: 0;
+  }
+
+  .live-dot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #DEF243;
+    animation: pulse 1.8s ease-out infinite;
+  }
+
+  @keyframes shine {
+    60%, 100% { transform: translateX(120%); }
+  }
+
+  @keyframes pulse {
+    0%   { transform: scale(1);   opacity: 0.7; }
+    70%  { transform: scale(2.6); opacity: 0; }
+    100% { transform: scale(2.6); opacity: 0; }
+  }
+
+  @media (max-width: 480px) {
+    .badge { font-size: 14px; padding: 8px 17px 8px 15px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .badge::after, .live-dot::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="badge">
+    <span class="live-dot"></span>
+    הכי מבוקש
+  </div>
+
+</body>
+</html>
