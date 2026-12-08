@@ -1,3 +1,15 @@
+/* preview only: a refresh inside the preview frame reloads the root page; return to the page the visitor was on */
+(function () {
+  try {
+    if (window.top === window) return;
+    var st = window.sessionStorage, me = document.currentScript, home = me && me.getAttribute('src') === 'assets/clone.js';
+    var last = st.getItem('rz_last'), nav = st.getItem('rz_nav');
+    st.removeItem('rz_nav');
+    if (home && last && !nav && last !== location.href) { location.replace(last); return; }
+    st.setItem('rz_last', location.href);
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) st.setItem('rz_nav', '1'); }, true);
+  } catch (e) {}
+})();
 /* Behaviour layer for the static copy of razyarakchi.co.il (replaces Wix's runtime). */
 (function () {
   'use strict';
@@ -401,10 +413,10 @@
         var r = wa.getBoundingClientRect();
         b.style.left = Math.round(r.right + 10) + 'px'; b.style.bottom = Math.round(innerHeight - r.bottom + 6) + 'px';
         b.className = 'wa-bubble typing';
-        setTimeout(function () { b.className = 'wa-bubble msg'; }, 1600);
-        setTimeout(function () { b.className = 'wa-bubble'; }, 6200);
+        setTimeout(function () { b.className = 'wa-bubble msg'; }, 700);
+        setTimeout(function () { b.className = 'wa-bubble'; }, 5200);
       };
-      setTimeout(run, 2500); setInterval(run, 14000);
+      setTimeout(run, 700); setInterval(run, 14000);
     }
     var old = $('#pinnedBottomRight');
     if (!old && isM) { old = document.createElement('div'); document.body.appendChild(old); }
@@ -472,6 +484,15 @@
       if (/motion-(rubber|jello)/.test(n)) el.style.setProperty('animation', 'none', 'important');
     });
   }
+
+  function initBlogHero() {
+    var h = $('#blHero'); if (!h) return;
+    var s = $$('.bl-slide', h), d = $$('#blDots i'), n = 0, t;
+    function go(i) { s[n].classList.remove('on'); d[n].classList.remove('on'); n = (i + s.length) % s.length; s[n].classList.add('on'); d[n].classList.add('on'); }
+    function run() { clearInterval(t); t = setInterval(function () { go(n + 1); }, 5000); }
+    d.forEach(function (e, i) { e.onclick = function () { go(i); run(); }; });
+    h.onmouseenter = function () { clearInterval(t); }; h.onmouseleave = run; run();
+  }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initStatic(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initStatic(); initBlogHero(); });
 })();
