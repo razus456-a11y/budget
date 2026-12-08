@@ -466,6 +466,12 @@
     var ft = document.getElementById('SITE_FOOTER'); if (ft && reps.some(function (r) { return r.getAttribute('items') > 3; })) ft.style.marginTop = '70px';
   }
 
+  function initStatic() {
+    document.querySelectorAll('[id^="comp-"]').forEach(function (el) {
+      var n = getComputedStyle(el).animationName || '';
+      if (/motion-(rubber|jello)/.test(n)) el.style.setProperty('animation', 'none', 'important');
+    });
+  }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initStatic(); });
 })();
