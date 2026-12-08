@@ -412,6 +412,33 @@
     }
   }
 
+  /* ---------- 9. Wix fluid-columns-repeater (re-flows project grids to the viewport) ---------- */
+  function initRepeaters() {
+    var reps = $$('fluid-columns-repeater');
+    if (!reps.length) return;
+    function lay(rep) {
+      var items = Array.prototype.filter.call(rep.children, function (c) { return c.nodeType === 1 && c.offsetWidth; });
+      if (!items.length) return;
+      var wrap = document.getElementById(rep.getAttribute('container-id')) || rep.parentNode;
+      var gap = Math.round(parseFloat(rep.getAttribute('horizontal-gap') || '19.5') * 2 - 1);
+      var vgap = Math.round(parseFloat(rep.getAttribute('vertical-gap') || '19.5') * 2 - 1);
+      var W = rep.getBoundingClientRect().width, iw = items[0].offsetWidth, ih = 0;
+      items.forEach(function (it) { ih = Math.max(ih, it.offsetHeight); });
+      var n = Math.max(1, Math.floor((W + gap) / (iw + gap)));
+      var start = (W - (n * iw + (n - 1) * gap)) / 2, rows = Math.ceil(items.length / n);
+      items.forEach(function (it, i) {
+        var c = i % n, r = Math.floor(i / n);
+        it.style.position = 'absolute'; it.style.margin = '0';
+        it.style.top = (19 + r * (ih + vgap)) + 'px';
+        it.style.insetInlineEnd = (start + c * (iw + gap)) + 'px';
+      });
+      var H = rows * ih + (rows - 1) * vgap;
+      rep.style.display = 'block'; rep.style.height = H + 'px'; if (wrap) wrap.style.height = H + 'px';
+    }
+    function all() { reps.forEach(lay); }
+    all(); addEventListener('resize', all); addEventListener('load', all);
+  }
+
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); });
 })();
