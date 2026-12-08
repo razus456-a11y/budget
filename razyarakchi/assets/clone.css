@@ -49,3 +49,6 @@ img[style*="width: 320px"]{width:100%!important}
 .up-btn::before{content:"";position:absolute;inset:-7px;border-radius:50%;padding:3px;background:conic-gradient(#DEF243 calc(var(--p,0)*1%),rgba(255,115,230,.35) 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .up-btn svg{width:46%;height:46%;fill:none;stroke:#262626;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 .up-btn:hover{transform:scale(1.06)}.up-btn:hover svg{transform:translateY(-3px)}
+
+/* wix wow-image: always fill the container (inline px sizes were captured at one viewport width) */
+wow-image img[style*="object-fit"]{width:100%!important;height:100%!important}

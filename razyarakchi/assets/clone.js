@@ -437,6 +437,7 @@
     }
     function all() { reps.forEach(lay); }
     all(); addEventListener('resize', all); addEventListener('load', all);
+    var ft = document.getElementById('SITE_FOOTER'); if (ft && reps.some(function (r) { return r.getAttribute('items') > 3; })) ft.style.marginTop = '70px';
   }
 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
