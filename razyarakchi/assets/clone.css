@@ -147,3 +147,5 @@ section[data-hook=post-description] h2,section[data-hook=post-description] h3,se
 h1[data-hook=post-title],[data-hook=post-title] h1{font-family:var(--fb)!important;font-size:32px!important;line-height:1.2!important}
 #comp-lkzem9le span{font-size:16px!important;line-height:1.4!important}
 }
+
+/*ox-fix*/html,body{overflow-x:clip!important}
