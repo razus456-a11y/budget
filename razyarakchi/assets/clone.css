@@ -89,7 +89,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:767px){
 .pg-extra{margin-top:-18px}
 .pg-extra .pg-row{flex-direction:column;align-items:center;gap:0}
-.pg-extra .pg-card{width:300px;margin-bottom:29px}
+.pg-extra .pg-card{width:300px;margin-bottom:34px}
 .pg-extra .pg-img{width:300px;height:208px}
 .pg-extra .pg-meta{flex-direction:column;align-items:center;margin:8px 0 0}
 .pg-extra .pg-title{font-size:20px;line-height:28px;text-align:center;max-width:none}
