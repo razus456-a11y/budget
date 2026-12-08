@@ -52,3 +52,7 @@ img[style*="width: 320px"]{width:100%!important}
 
 /* wix wow-image: always fill the container (inline px sizes were captured at one viewport width) */
 wow-image img[style*="object-fit"]{width:100%!important;height:100%!important}
+
+/* smart line breaks */
+h1,h2,h3,h4,h5,h6,[data-testid="richTextElement"] h1,[data-testid="richTextElement"] h2{text-wrap:balance}
+p{text-wrap:pretty}
