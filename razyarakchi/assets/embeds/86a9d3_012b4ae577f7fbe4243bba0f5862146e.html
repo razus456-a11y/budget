@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+  @font-face{font-family:"Futurism";src:url("../ef79213a29.woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Futurism";src:url("../1490e35440.woff2");font-weight:900;font-display:swap}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent;overflow-x:hidden}
+  body{font-family:"Futurism","Heebo",sans-serif;color:#fff;line-height:1.2;padding:30px 24px}
+  .wrap{max-width:900px;margin:0 auto}
+  .lab{display:inline-block;background:#FD73EA;color:#262626;font-weight:900;font-size:18px;padding:6px 16px;border-radius:30px}
+  h2{font-size:44px;font-weight:900;line-height:1.2;margin:14px 0 10px}
+  h2 span{color:#DEF243}
+  .p{font-size:20px;max-width:760px}
+
+  .row{display:flex;gap:22px;margin-top:30px}
+  .tk{flex:1;min-height:150px;background:#DEF243;color:#262626;border-radius:16px;position:relative;display:flex;align-items:center;padding:20px 26px;gap:22px;text-decoration:none;cursor:pointer;transition:background .5s,color .5s,transform .3s;
+    -webkit-mask:radial-gradient(circle 16px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 16px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+    mask:radial-gradient(circle 16px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 16px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+  .tk:hover{transform:translateY(-6px)}
+  .tk .n{font-size:64px;font-weight:900;border-left:3px dashed currentColor;padding-left:22px}
+  .tk b{display:block;font-size:24px;font-weight:900}
+  .tk small{font-size:17px}
+  .tk.off{background:#4a4a4a;color:#9a9a9a;cursor:default}
+  .tk.off:hover{transform:none}
+  .stamp{position:absolute;left:14px;top:50%;margin-top:-22px;border:4px solid #FD73EA;color:#FD73EA;font-weight:900;font-size:24px;padding:4px 14px;border-radius:10px;transform:rotate(-14deg);display:none}
+  .tk.off .stamp{display:block;animation:stampIn .35s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes stampIn{from{opacity:0;scale:2}to{opacity:1;scale:1}}
+
+  .btn{display:inline-block;margin-top:28px;background:#FD73EA;color:#262626;font-weight:900;font-size:20px;padding:14px 30px;border-radius:40px;border:2px solid #fff;text-decoration:none;cursor:pointer;transition:transform .2s}
+  .btn:hover{transform:scale(1.04)}
+  .sm{font-size:16px;color:#bdbdbd;margin-top:14px}
+  .ended .btn{display:none}
+
+  @media (max-width:700px){
+    body{padding:24px 16px}
+    .lab{font-size:16px}
+    h2{font-size:30px;line-height:1.2;margin:12px 0 8px}
+    .p{font-size:18px;line-height:1.2}
+    .row{flex-direction:column;gap:16px;margin-top:24px}
+    .tk{min-height:120px;padding:18px 26px}
+    .tk .n{font-size:52px}
+    .tk b{font-size:22px}
+    .tk small{font-size:16px}
+    .stamp{font-size:24px;margin-top:-22px}
+    .btn{display:block;text-align:center;font-size:18px}
+    .ended .btn{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <span class="lab">הטבת דצמבר</span>
+  <h2>3 מקומות בינואר. <span>שריון מוקדם, התחלה מוקדמת.</span></h2>
+  <p class="p" id="txt">בינואר אני פותחת רק 3 פרויקטי מיתוג חדשים. שריון עד 20.12 שומר מקום והתחלה כבר בינואר.</p>
+  <div class="row" id="row"></div>
+  <a class="btn" id="btn">לשריון מקום בוואטסאפ</a>
+  <p class="sm" id="note">ההטבה בתוקף עד 20.12 או עד שכל 3 המקומות נתפסים, מה שקודם.</p>
+</div>
+
+<script>
+  /* ===== כאן מעדכנים ===== */
+  var TAKEN = 0;                              /* כמה מקומות כבר נתפסו: 0, 1, 2 או 3 */
+  var PHONE = "972528272109";                 /* מספר הוואטסאפ שלך, בלי 0 בהתחלה ועם 972 */
+  var MESSAGE = "היי רז, ראיתי במגזין את הטבת דצמבר ואשמח לשריין מקום למיתוג בינואר";
+  var END = new Date(2026, 11, 20, 23, 59);   /* סוף ההטבה: 20.12.2026 בחצות */
+
+  var NAMES = ["מקום ראשון", "מקום שני", "מקום שלישי"];
+  var link = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(MESSAGE);
+  var ended = new Date() > END;
+  var full = TAKEN >= 3;
+
+  /* פתיחת וואטסאפ מחוץ למסגרת של וויקס */
+  function openWA(url){
+    var w = null;
+    try { w = window.open(url, "_blank"); } catch (e) {}
+    if (w) { try { w.opener = null; } catch (e) {} return; }
+    try { window.top.location.href = url; return; } catch (e) {}
+    window.location.href = url;
+  }
+  function bindWA(el, url){
+    el.setAttribute("href", url);
+    el.addEventListener("click", function(ev){
+      ev.preventDefault();
+      openWA(url);
+    });
+  }
+
+  var row = document.getElementById("row");
+  for (var i = 0; i < 3; i++){
+    var isTaken = ended || i < TAKEN;
+    var tk = document.createElement(isTaken ? "div" : "a");
+    tk.className = "tk";
+    if (!isTaken) bindWA(tk, link);
+    var n = document.createElement("span");
+    n.className = "n";
+    n.textContent = i + 1;
+    var info = document.createElement("div");
+    var b = document.createElement("b");
+    b.textContent = NAMES[i];
+    var sm = document.createElement("small");
+    sm.textContent = isTaken ? "נתפס" : "פנוי · ללחיצה ושריון";
+    info.appendChild(b);
+    info.appendChild(sm);
+    var st = document.createElement("span");
+    st.className = "stamp";
+    st.textContent = "נתפס";
+    tk.appendChild(n);
+    tk.appendChild(info);
+    tk.appendChild(st);
+    row.appendChild(tk);
+    if (isTaken){
+      (function(el, d){ setTimeout(function(){ el.classList.add("off"); }, 400 + d * 350); })(tk, i);
+    }
+  }
+
+  bindWA(document.getElementById("btn"), link);
+
+  if (ended || full){
+    document.getElementById("wrap").classList.add("ended");
+    document.getElementById("note").textContent = ended
+      ? "ההטבה הסתיימה. על המועדים הבאים אפשר לשמוע בוואטסאפ."
+      : "כל 3 המקומות לינואר נתפסו. לתור הבא אפשר להצטרף בוואטסאפ.";
+    var a = document.createElement("a");
+    a.className = "btn";
+    a.style.display = "inline-block";
+    a.textContent = "לכתוב לי בוואטסאפ";
+    bindWA(a, "https://wa.me/" + PHONE);
+    document.getElementById("wrap").appendChild(a);
+  }
+</script>
+</body>
+</html>

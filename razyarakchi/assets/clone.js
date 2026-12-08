@@ -434,6 +434,7 @@
 
   /* ---------- mobile text: 20px running text, no orphan last words ---------- */
   function initMobileText() {
+    if (/magazine-/.test(location.pathname)) return;
     if (!document.getElementById('wixMobileViewport')) return;
     $$('[data-testid="richTextElement"] p').forEach(function (p) {
       var t = (p.textContent || '').trim();

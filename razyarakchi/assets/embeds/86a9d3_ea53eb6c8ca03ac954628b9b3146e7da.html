@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+  @font-face{font-family:"Futurism";src:url("../ef79213a29.woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Futurism";src:url("../1490e35440.woff2");font-weight:900;font-display:swap}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent}
+  body{font-family:"Futurism","Heebo",sans-serif;color:#262626;line-height:1.2;padding:70px 24px 40px}
+  .wrap{position:relative;max-width:700px;margin:0 auto}
+  .sheet{position:relative;background:#fff;border:2px solid #262626;border-radius:8px;padding:30px 30px 26px;transform:rotate(-1deg);box-shadow:8px 8px 0 #262626}
+  .stamp{position:absolute;left:-26px;top:-56px;width:124px;height:124px;border-radius:50%;background:#FD73EA;border:3px solid #262626;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:22px;transform:rotate(14deg);z-index:2;transition:background .3s,color .3s,transform .4s}
+  .stamp.done{background:#262626;color:#DEF243;transform:rotate(-8deg) scale(1.08)}
+  .name{display:flex;align-items:baseline;gap:12px;font-size:22px;font-weight:900;margin-bottom:18px;padding-left:96px}
+  .name label{white-space:nowrap}
+  .name input{flex:1;min-width:0;font:inherit;color:#262626;border:0;border-bottom:2px solid #262626;background:transparent;padding:4px 2px;outline:none;border-radius:0}
+  .name input::placeholder{color:#b5b5b5;font-weight:400}
+  .head,.row{display:grid;grid-template-columns:40px 1fr 70px 70px;align-items:center;column-gap:10px}
+  .head{font-size:16px;font-weight:900;padding-bottom:8px}
+  .head span{text-align:center}
+  .row{border-top:1.5px solid #262626;padding:14px 0}
+  .num{font-weight:900;font-size:28px;color:#FD73EA}
+  .txt{font-size:18px}
+  .txt b{display:block;font-weight:900;font-size:20px;margin-bottom:3px}
+  .opt{justify-self:center;width:34px;height:34px;border:2px solid #262626;border-radius:7px;background:#fff;cursor:pointer;font:900 20px/1 "Futurism","Heebo",sans-serif;color:#262626;display:flex;align-items:center;justify-content:center;transition:background .2s,transform .15s}
+  .opt:hover{transform:scale(1.08)}
+  .opt:focus-visible{outline:3px solid #6236FD;outline-offset:2px}
+  .opt .lbl{display:none}
+  .opt.on.yes{background:#DEF243}
+  .opt.on.no{background:#FD73EA}
+  .status{border-top:2px solid #262626;margin-top:4px;padding-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:18px}
+  .status b{font-weight:900}
+  .msg{font-weight:900}
+  .reset{font:inherit;font-size:16px;background:none;border:0;border-bottom:1.5px solid #262626;cursor:pointer;color:#262626;padding:2px 0}
+
+  @media (max-width:600px){
+    body{padding:52px 12px 24px}
+    .wrap{margin-right:6px}
+    .sheet{padding:22px 16px 18px;transform:none;box-shadow:6px 6px 0 #262626}
+    .stamp{width:84px;height:84px;font-size:15px;left:-4px;top:-42px;transform:rotate(10deg)}
+    .stamp.done{transform:rotate(-6deg) scale(1.05)}
+    .name{flex-direction:column;align-items:stretch;gap:6px;font-size:19px;padding-left:0;margin:30px 0 6px}
+    .head{display:none}
+    #rows .row:first-child{border-top:0}
+    .row{grid-template-columns:28px 1fr 1fr;row-gap:12px;column-gap:10px;padding:16px 0}
+    .num{font-size:22px;grid-row:1;align-self:start}
+    .txt{grid-column:2 / 4;font-size:16px;line-height:1.2}
+    .txt b{font-size:18px;margin-bottom:4px}
+    .opt{grid-row:2;justify-self:stretch;width:auto;height:42px;border-radius:21px;font-size:16px;gap:6px}
+    .opt.yes{grid-column:2}
+    .opt.no{grid-column:3}
+    .opt .lbl{display:inline}
+    .opt:hover{transform:none}
+    .status{flex-direction:column;align-items:flex-start;font-size:16px;gap:8px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stamp" id="stamp">טופס<br>בדיקה</div>
+  <div class="sheet">
+    <div class="name">
+      <label for="nm">השם שנבדק:</label>
+      <input id="nm" type="text" placeholder="כאן כותבים את השם" autocomplete="off">
+    </div>
+    <div class="head"><span></span><span></span><span>עבר</span><span>לא עבר</span></div>
+    <div id="rows"></div>
+    <div class="status">
+      <span id="count">עברו <b>0</b> מתוך 6</span>
+      <span class="msg" id="msg"></span>
+      <button class="reset" id="reset" type="button">לנקות ולהתחיל מחדש</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var TESTS = [
+    ["מבחן הטלפון", "אומרים את השם בטלפון לאדם שלא מכיר אותו. השם נקלט כבר בפעם הראשונה?"],
+    ["מבחן הכתיבה", "עכשיו מבקשים לכתוב אותו. יצא בדיוק כמו שהוא אמור להיכתב?"],
+    ["מבחן הגוגל", "מחפשים את השם. יש עסק דומה באותו תחום, או משהו שעדיף שלא יופיע לידו?"],
+    ["מבחן שלוש השנים", "העסק גדל, מוסיף שירות או קהל. השם עדיין מתאים לו?"],
+    ["מבחן שתי השפות", "איך הוא נשמע ונכתב בעברית, ואיך באנגלית? שניהם עובדים?"],
+    ["מבחן הבטן", "אומרים אותו בקול, בביטחון. הוא מעורר גאווה?"]
+  ];
+  var MSG_DONE = "השם סגור. אפשר להתחיל לעצב!";
+  var MSG_FAIL = "נתקע באחת? עדיף לגלות עכשיו, ולא באמצע הסקיצות.";
+
+  var state = TESTS.map(function(){ return null; });
+  var rowsEl = document.getElementById("rows");
+
+  TESTS.forEach(function(t, i){
+    var row = document.createElement("div");
+    row.className = "row";
+
+    var num = document.createElement("div");
+    num.className = "num";
+    num.textContent = i + 1;
+
+    var txt = document.createElement("div");
+    txt.className = "txt";
+    var b = document.createElement("b");
+    b.textContent = t[0];
+    txt.appendChild(b);
+    txt.appendChild(document.createTextNode(t[1]));
+
+    row.appendChild(num);
+    row.appendChild(txt);
+
+    [["yes", "✓", "עבר"], ["no", "✕", "לא עבר"]].forEach(function(o){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt " + o[0];
+      btn.setAttribute("aria-label", t[0] + ": " + o[2]);
+      btn.setAttribute("aria-pressed", "false");
+      var mark = document.createElement("span");
+      mark.className = "mark";
+      var lbl = document.createElement("span");
+      lbl.className = "lbl";
+      lbl.textContent = o[2];
+      btn.appendChild(mark);
+      btn.appendChild(lbl);
+      btn.addEventListener("click", function(){
+        state[i] = (state[i] === o[0]) ? null : o[0];
+        render();
+      });
+      row.appendChild(btn);
+    });
+
+    rowsEl.appendChild(row);
+  });
+
+  function render(){
+    var rows = rowsEl.children;
+    for (var i = 0; i < rows.length; i++){
+      var btns = rows[i].querySelectorAll(".opt");
+      for (var j = 0; j < btns.length; j++){
+        var kind = btns[j].classList.contains("yes") ? "yes" : "no";
+        var on = state[i] === kind;
+        btns[j].classList.toggle("on", on);
+        btns[j].setAttribute("aria-pressed", on ? "true" : "false");
+        btns[j].querySelector(".mark").textContent = on ? (kind === "yes" ? "✓" : "✕") : "";
+      }
+    }
+    var passed = state.filter(function(s){ return s === "yes"; }).length;
+    var failed = state.filter(function(s){ return s === "no"; }).length;
+    var c = document.getElementById("count");
+    c.innerHTML = "";
+    c.appendChild(document.createTextNode("עברו "));
+    var cb = document.createElement("b");
+    cb.textContent = passed;
+    c.appendChild(cb);
+    c.appendChild(document.createTextNode(" מתוך 6"));
+
+    var stamp = document.getElementById("stamp");
+    var msg = document.getElementById("msg");
+    if (passed === 6){
+      stamp.classList.add("done");
+      stamp.innerHTML = "השם<br>סגור ✓";
+      msg.textContent = MSG_DONE;
+    } else {
+      stamp.classList.remove("done");
+      stamp.innerHTML = "טופס<br>בדיקה";
+      msg.textContent = failed > 0 ? MSG_FAIL : "";
+    }
+  }
+
+  document.getElementById("reset").addEventListener("click", function(){
+    state = TESTS.map(function(){ return null; });
+    document.getElementById("nm").value = "";
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
