@@ -399,12 +399,16 @@
       };
       setTimeout(run, 2500); setInterval(run, 14000);
     }
-    var up = $('#pinnedBottomRight [data-anchor="SCROLL_TO_TOP"]');
-    var box = up && up.parentNode;
-    if (box) {
-      box.classList.add('up-ring');
-      var upd = function () { var h = document.documentElement.scrollHeight - innerHeight; box.style.setProperty('--p', h > 0 ? Math.min(100, Math.max(0, (window.pageYOffset / h) * 100)).toFixed(1) : 0); };
-      addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+    var old = $('#pinnedBottomRight');
+    if (old) {
+      old.style.display = 'none';
+      var u = document.createElement('a'); u.className = 'up-btn'; u.href = '#'; u.setAttribute('aria-label', 'חזרה לראש העמוד');
+      u.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 11.5L12 4.5l7 7"/></svg>';
+      u.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      document.body.appendChild(u);
+      var upd = function () { var h = document.documentElement.scrollHeight - innerHeight; u.style.setProperty('--p', h > 0 ? Math.min(100, Math.max(0, (window.pageYOffset / h) * 100)).toFixed(1) : 0); };
+      var pos = function () { var r = wa ? wa.getBoundingClientRect() : null; u.style.bottom = (r ? Math.round(innerHeight - r.bottom) : 24) + 'px'; u.style.right = (r ? Math.round(r.left) : 24) + 'px'; u.style.width = u.style.height = (r ? Math.round(r.width) : 60) + 'px'; };
+      addEventListener('scroll', upd, { passive: true }); addEventListener('resize', function () { upd(); pos(); }); upd(); pos(); setTimeout(pos, 800);
     }
   }
 
