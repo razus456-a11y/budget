@@ -128,3 +128,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 
 /*m-fix3*/@media (max-width:767px){.up-btn{width:46px!important;height:46px!important;right:14px!important;bottom:14px!important;box-sizing:border-box}.up-btn::before{inset:0!important;padding:2px!important}.up-btn svg{width:46%!important;height:46%!important}}
+
+/*bl-tabs*/
+:root{--fb:wfont_84d3a7_bce0fffa4dc247c29a254785014a2441,wf_bce0fffa4dc247c29a2547850,orig_futurism_black,sans-serif;--fr:wfont_573930_8f2fae082422458fbc0c3f1ce965f6e7,wf_8f2fae082422458fbc0c3f1ce,orig_futurism_regular,sans-serif}
+.bl-tabs,.blog-header__navigation ul{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:0 0 50px;padding:0;list-style:none}
+.bl-tabs a,.blog-header__navigation a{display:inline-block;font:400 20px/1 var(--fb)!important;-webkit-text-stroke:.3px currentColor;border:1px solid #262626;border-radius:50px;padding:11px 24px;color:#262626!important;text-decoration:none;background:none;transition:background .2s,color .2s}
+.bl-tabs a:hover,.blog-header__navigation a:hover{background:#262626;color:#fff!important}
+.bl-tabs a.on{background:#6236FD;border-color:#6236FD;color:#fff!important}
+.blog-header__navigation li{margin:0!important}
+.bl-grid:empty{display:block;text-align:center;font:400 27px/1.3 var(--fb)}
+.bl-grid:empty::before{content:"מאמרים חדשים בדרך";display:block;padding:40px 0 60px}
+@media(max-width:767px){
+.bl-tabs a,.blog-header__navigation a{font-size:17px!important;padding:9px 16px}
+.bl-tabs,.blog-header__navigation ul{gap:8px}
+section[data-hook=post-description] *{font-family:var(--fr)!important}
+section[data-hook=post-description] p,section[data-hook=post-description] li,section[data-hook=post-description] span,section[data-hook=post-description] a{font-size:20px!important;line-height:1.6!important}
+section[data-hook=post-description] h2,section[data-hook=post-description] h3,section[data-hook=post-description] h2 *,section[data-hook=post-description] h3 *{font-family:var(--fb)!important;font-size:27px!important;line-height:1.25!important}
+h1[data-hook=post-title],[data-hook=post-title] h1{font-family:var(--fb)!important;font-size:32px!important;line-height:1.2!important}
+#comp-lkzem9le span{font-size:16px!important;line-height:1.4!important}
+}
