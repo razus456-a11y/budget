@@ -482,7 +482,7 @@
 
   /* ---------- mobile project pages: 50px between areas ---------- */
   function initProjectSpacing() {
-    if (!document.getElementById('wixMobileViewport')) return;
+    var isM = !!document.getElementById('wixMobileViewport');
     var btn = $$('a').filter(function (a) { return /חזרה לפרויקטים/.test(a.textContent || ''); })[0];
     if (!btn) return;
     var GAP = 50;
@@ -492,6 +492,7 @@
       var sec = bc.closest('section');
       if (sec) { sec.style.boxSizing = 'border-box'; sec.style.height = (GAP + bc.offsetHeight + GAP) + 'px'; }
     }
+    if (!isM) return;
     var h = $('#SITE_PAGES h1');
     var hc = h && h.closest('[id^="comp-"]');
     if (hc) {
@@ -544,6 +545,23 @@
       if (lastB) ex.style.marginTop = (parseFloat(getComputedStyle(ex).marginTop) + lastB + TARGET - fcTop) + 'px';
     }
   }
+  function initPageScale() {
+    if (!document.getElementById('wixMobileViewport')) return;
+    if (!/\/(sitepolicy|siteregulations|accessibility|designersconsultingtthanks)\//.test(location.pathname)) return;
+    var els = $$('#SITE_PAGES h1,#SITE_PAGES h2,#SITE_PAGES h3,#SITE_PAGES p,#SITE_PAGES li,#SITE_PAGES span').filter(function (e) {
+      if (!e.offsetHeight || e.closest('#SITE_FOOTER,#SITE_HEADER,button')) return false;
+      return [].some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+    });
+    var max = 0; els.forEach(function (e) { max = Math.max(max, parseFloat(getComputedStyle(e).fontSize)); });
+    els.forEach(function (e) {
+      var z = parseFloat(getComputedStyle(e).fontSize), t = null, lh = 1.5;
+      if (z === max && z >= 22) { t = 32; lh = 1.25; }
+      else if (z >= 22 && z < 28.5) { t = 24; lh = 1.35; }
+      else if (z >= 28.5 && z < 36) { t = 32; lh = 1.25; }
+      else if (z >= 15 && z < 22) { t = 20; lh = 1.5; }
+      if (t) { e.style.setProperty('font-size', t + 'px', 'important'); e.style.setProperty('line-height', lh, 'important'); }
+    });
+  }
   function initStatic() {
     document.querySelectorAll('[id^="comp-"]').forEach(function (el) {
       var n = getComputedStyle(el).animationName || '';
@@ -560,5 +578,5 @@
     h.onmouseenter = function () { clearInterval(t); }; h.onmouseleave = run; run();
   }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
 })();
