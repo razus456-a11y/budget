@@ -126,3 +126,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #comp-mrcevxqr{transform:translate(-205px,-30px)}
 #comp-l50z86gn{height:664px!important}
 }
+
+/*m-fix3*/@media (max-width:767px){.up-btn{width:46px!important;height:46px!important;right:14px!important;bottom:14px!important;box-sizing:border-box}.up-btn::before{inset:0!important;padding:2px!important}.up-btn svg{width:46%!important;height:46%!important}}
