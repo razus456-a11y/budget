@@ -479,6 +479,27 @@
     var ft = document.getElementById('SITE_FOOTER'); if (ft && reps.some(function (r) { return r.getAttribute('items') > 3; })) ft.style.marginTop = '70px';
   }
 
+
+  /* ---------- mobile project pages: 50px between areas ---------- */
+  function initProjectSpacing() {
+    if (!document.getElementById('wixMobileViewport')) return;
+    var btn = $$('a').filter(function (a) { return /חזרה לפרויקטים/.test(a.textContent || ''); })[0];
+    if (!btn) return;
+    var GAP = 50;
+    var bc = btn.closest('[id^="comp-"]');
+    if (bc) {
+      bc.style.marginTop = GAP + 'px';
+      var sec = bc.closest('section');
+      if (sec) { sec.style.boxSizing = 'border-box'; sec.style.height = (GAP + bc.offsetHeight + GAP) + 'px'; }
+    }
+    var h = $('#SITE_PAGES h1');
+    var hc = h && h.closest('[id^="comp-"]');
+    if (hc) {
+      var mt = parseFloat(getComputedStyle(hc).marginTop) || 0;
+      hc.style.marginTop = (mt + (GAP - 20)) + 'px';
+    }
+  }
+
   function initStatic() {
     document.querySelectorAll('[id^="comp-"]').forEach(function (el) {
       var n = getComputedStyle(el).animationName || '';
@@ -495,5 +516,5 @@
     h.onmouseenter = function () { clearInterval(t); }; h.onmouseleave = run; run();
   }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initStatic(); initBlogHero(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initStatic(); initBlogHero(); initProjectSpacing(); });
 })();
