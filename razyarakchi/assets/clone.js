@@ -385,6 +385,13 @@
   /* ---------- 8. Floating WhatsApp chat bubble + scroll-progress ring ---------- */
   function initFloaters() {
     var wa = $('#pinnedBottomLeft a[href*="wa.me"]');
+    var isM = !!document.getElementById('wixMobileViewport');
+    if (!wa && isM) {
+      var wl = $('a[href*="wa.me"]');
+      wa = document.createElement('a'); wa.className = 'm-wa'; wa.href = wl ? wl.href : 'https://wa.me/972528272109'; wa.target = '_blank'; wa.rel = 'noopener'; wa.setAttribute('aria-label', 'וואטסאפ');
+      wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.3 0 .5l-.3.4-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.3 2.5 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.8.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>';
+      document.body.appendChild(wa);
+    }
     if (wa) {
       var b = document.createElement('div'); b.className = 'wa-bubble'; b.setAttribute('aria-hidden', 'true');
       b.innerHTML = '<span class="wa-dots"><i></i><i></i><i></i></span><span class="wa-msg">היי! אפשר לשאול אותי הכל (:</span>';
@@ -400,6 +407,7 @@
       setTimeout(run, 2500); setInterval(run, 14000);
     }
     var old = $('#pinnedBottomRight');
+    if (!old && isM) { old = document.createElement('div'); document.body.appendChild(old); }
     if (old) {
       old.style.display = 'none';
       var u = document.createElement('a'); u.className = 'up-btn'; u.href = '#'; u.setAttribute('aria-label', 'חזרה לראש העמוד');
@@ -410,6 +418,24 @@
       var pos = function () { var r = wa ? wa.getBoundingClientRect() : null; u.style.bottom = (r ? Math.round(innerHeight - r.bottom) : 24) + 'px'; u.style.right = (r ? Math.round(r.left) : 24) + 'px'; u.style.width = u.style.height = (r ? Math.round(r.width) : 60) + 'px'; };
       addEventListener('scroll', upd, { passive: true }); addEventListener('resize', function () { upd(); pos(); }); upd(); pos(); setTimeout(pos, 800);
     }
+  }
+
+  /* ---------- mobile text: 20px running text, no orphan last words ---------- */
+  function initMobileText() {
+    if (!document.getElementById('wixMobileViewport')) return;
+    $$('[data-testid="richTextElement"] p').forEach(function (p) {
+      var t = (p.textContent || '').trim();
+      if (t.length > 40 && !p.closest('button')) p.classList.add('rt20');
+    });
+    $$('p, h1, h2, h3, h4, h5, h6').forEach(function (el) {
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, last = null;
+      while ((n = w.nextNode())) { if (n.nodeValue.trim()) last = n; }
+      if (!last) return;
+      var v = last.nodeValue.replace(/\s+$/, ''), tail = last.nodeValue.slice(v.length);
+      if ((el.textContent.match(/\S+/g) || []).length < 3) return;
+      var i = v.lastIndexOf(' ');
+      if (i > 0) last.nodeValue = v.slice(0, i) + '\u00A0' + v.slice(i + 1) + tail;
+    });
   }
 
   /* ---------- 9. Wix fluid-columns-repeater (re-flows project grids to the viewport) ---------- */
@@ -441,5 +467,5 @@
   }
 
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); });
 })();
