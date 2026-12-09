@@ -376,6 +376,8 @@
     var thanks = (cfg.thankYou && cfg.thankYou[form.getAttribute('aria-label')]) || 'תודה רבה! מבטיחה לחזור בקרוב (:';
     var data = {}; fields.forEach(function (el, i) {
       var lbl = el.getAttribute('aria-label') || el.placeholder || el.name || ('field' + i);
+      if (el.type === 'checkbox') { var lt = ((el.closest('label') || {}).textContent || '').replace(/\s+/g, ' ').trim(); if (lt) lbl = lt.slice(0, 80); }
+      lbl = lbl.replace(/^Phone\.\s*/, '').replace(/^Long answer$/, 'הודעה');
       if (el.type === 'radio') { if (el.checked) data[(el.closest('fieldset') || {}).id || 'radio'] = lbl; }
       else if (el.type === 'checkbox') data[lbl + '#' + i] = el.checked; else data[lbl] = el.value;
     });
@@ -389,8 +391,10 @@
     }
     if (!cfg.formEndpoint) { console.warn('[clone] CLONE_CONFIG.formEndpoint is not set — submission was NOT sent anywhere.', data); done(); return; }
     btn.setAttribute('aria-disabled', 'true');
-    fetch(cfg.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); done(); })
+    /* text/plain keeps this a "simple" request, so Google Apps Script endpoints work without a CORS preflight */
+    fetch(cfg.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json().catch(function () { return { ok: true }; }); })
+      .then(function (j) { if (j && j.ok === false) throw new Error(j.error || 'failed'); done(); })
       .catch(function () { btn.removeAttribute('aria-disabled'); alert('אירעה שגיאה בשליחת הטופס. נסו שוב או פנו אלינו בוואטסאפ.'); });
   }
 
