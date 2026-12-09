@@ -424,11 +424,12 @@
       old.style.display = 'none';
       var u = document.createElement('a'); u.className = 'up-btn'; u.href = '#'; u.setAttribute('aria-label', 'חזרה לראש העמוד');
       u.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 11.5L12 4.5l7 7"/></svg>';
-      u.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      var scr = function () { var b = document.body, d = document.documentElement; return (d.scrollHeight <= d.clientHeight + 2 && b.scrollHeight > b.clientHeight + 2) ? b : d; };
+      u.addEventListener('click', function (e) { e.preventDefault(); scr().scrollTo({ top: 0, behavior: 'smooth' }); window.scrollTo({ top: 0, behavior: 'smooth' }); });
       document.body.appendChild(u);
-      var upd = function () { var h = document.documentElement.scrollHeight - innerHeight; u.style.setProperty('--p', h > 0 ? Math.min(100, Math.max(0, (window.pageYOffset / h) * 100)).toFixed(1) : 0); };
+      var upd = function () { var s = scr(), h = s.scrollHeight - (s === document.body ? s.clientHeight : innerHeight), y = s === document.body ? s.scrollTop : window.pageYOffset; u.style.setProperty('--p', h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)).toFixed(1) : 0); };
       var pos = function () { var r = wa ? wa.getBoundingClientRect() : null; u.style.bottom = (r ? Math.round(innerHeight - r.bottom) : 24) + 'px'; u.style.right = (r ? Math.round(r.left) : 24) + 'px'; u.style.width = u.style.height = (r ? Math.round(r.width) : 60) + 'px'; };
-      addEventListener('scroll', upd, { passive: true }); addEventListener('resize', function () { upd(); pos(); }); upd(); pos(); setTimeout(pos, 800);
+      addEventListener('scroll', upd, { passive: true }); document.body.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', function () { upd(); pos(); }); upd(); pos(); setTimeout(pos, 800);
     }
   }
 
