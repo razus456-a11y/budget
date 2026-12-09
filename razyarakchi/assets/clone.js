@@ -487,6 +487,7 @@
     var btn = $$('a').filter(function (a) { return /חזרה לפרויקטים/.test(a.textContent || ''); })[0];
     if (!btn) return;
     var GAP = 50;
+    if (isM) document.body.classList.add('proj-m');
     var bc = btn.closest('[id^="comp-"]');
     if (bc) {
       bc.style.marginTop = GAP + 'px';
