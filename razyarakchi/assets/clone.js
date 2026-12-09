@@ -112,7 +112,7 @@
       var a = e.target.closest && e.target.closest('a[data-anchor]');
       if (!a) return;
       var kind = a.getAttribute('data-anchor');
-      if (kind === 'SCROLL_TO_TOP') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (kind === 'SCROLL_TO_TOP') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); document.body.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       var f = $('form');
       var target = f && (f.closest('section') || f);
       if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); var i = $('input,textarea', f); if (i) setTimeout(function () { i.focus({ preventScroll: true }); }, 700); }
@@ -566,6 +566,48 @@
       if (t) { e.style.setProperty('font-size', t + 'px', 'important'); e.style.setProperty('line-height', lh, 'important'); }
     });
   }
+  /* ---------- mobile bottom navigation (replaces the hamburger menu) ---------- */
+  function initBottomNav() {
+    if (!document.getElementById('wixMobileViewport') || /magazine-/.test(location.pathname) && false) return;
+    var logo = $('#SITE_HEADER a.apPOZK');
+    var home = logo ? logo.getAttribute('href') : '../';
+    var path = decodeURIComponent(location.pathname);
+    function seg(re) { return re.test(path); }
+    var isProj = seg(/\/(designforbrand|webdesign|landingpages|socialmediaprint|branding[^\/]*|banding[^\/]*|brandingf[^\/]*|design-beit-haam|haotefet)\//) || !!$$('a').filter(function (a) { return /חזרה לפרויקטים/.test(a.textContent || ''); })[0];
+    var active = isProj ? 'p' : seg(/\/design-retainer\//) ? 'r' : seg(/\/(blog|post)\//) ? 'b' : '';
+    var cats = [['מיתוג עסקים', 'designforbrand/'], ['אתרי תדמית', 'webdesign/'], ['דפי נחיתה', 'landingpages/'], ['עיצוב לדיגיטל ודפוס', 'socialmediaprint/']];
+    var nav = document.createElement('nav');
+    nav.className = 'm-nav'; nav.setAttribute('aria-label', 'ניווט ראשי');
+    nav.innerHTML = '<button type="button" class="mn-p' + (active === 'p' ? ' on' : '') + '" aria-expanded="false" aria-haspopup="true">פרויקטים</button>' +
+      '<a class="mn-r' + (active === 'r' ? ' on' : '') + '" href="' + home + 'design-retainer/">עיצוב שוטף</a>' +
+      '<a class="mn-b' + (active === 'b' ? ' on' : '') + '" href="' + home + 'blog/">עולם התוכן</a>' +
+      '<a class="mn-c" href="#contact">בואו נדבר</a>';
+    var sub = document.createElement('div'); sub.className = 'm-sub'; sub.setAttribute('role', 'menu');
+    sub.innerHTML = cats.map(function (c) { return '<a role="menuitem" href="' + home + c[1] + '">' + c[0] + '</a>'; }).join('');
+    var dim = document.createElement('div'); dim.className = 'm-dim';
+    var spacer = document.createElement('div'); spacer.className = 'm-nav-spacer';
+    document.body.appendChild(spacer); document.body.appendChild(dim); document.body.appendChild(sub); document.body.appendChild(nav);
+    var pb = nav.querySelector('.mn-p');
+    function close() { sub.classList.remove('open'); dim.classList.remove('open'); pb.setAttribute('aria-expanded', 'false'); }
+    pb.addEventListener('click', function () { var o = !sub.classList.contains('open'); sub.classList.toggle('open', o); dim.classList.toggle('open', o); pb.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    dim.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    nav.querySelector('.mn-c').addEventListener('click', function (e) {
+      e.preventDefault(); close();
+      var f = $('form'); var t = f && (f.closest('section') || f);
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.href = home + '#contact';
+    });
+    /* hide on scroll down, show on scroll up */
+    var last = 0;
+    function onScroll(y) {
+      if (y > last + 6 && y > 60) { close(); document.body.classList.add('m-nav-low'); }
+      else if (y < last - 6) { document.body.classList.remove('m-nav-low'); }
+      last = y;
+    }
+    var b = document.body, d = document.documentElement;
+    b.addEventListener('scroll', function () { onScroll(b.scrollTop); }, { passive: true });
+    window.addEventListener('scroll', function () { onScroll(window.pageYOffset); }, { passive: true });
+  }
   function initStatic() {
     document.querySelectorAll('[id^="comp-"]').forEach(function (el) {
       var n = getComputedStyle(el).animationName || '';
@@ -582,5 +624,5 @@
     h.onmouseenter = function () { clearInterval(t); }; h.onmouseleave = run; run();
   }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initBottomNav(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
 })();
