@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /magazine-33-december-2026/
+Disallow: /designersconsultingtthanks/
+
+Sitemap: https://www.razyarakchi.co.il/sitemap.xml
