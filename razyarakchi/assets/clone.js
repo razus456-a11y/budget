@@ -394,7 +394,7 @@
     /* text/plain keeps this a "simple" request, so Google Apps Script endpoints work without a CORS preflight */
     fetch(cfg.formEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json().catch(function () { return { ok: true }; }); })
-      .then(function (j) { if (j && j.ok === false) throw new Error(j.error || 'failed'); done(); })
+      .then(function (j) { if (j && j.ok === false) throw new Error(j.error || 'failed'); if (window.trackLead) window.trackLead(data._form); done(); })
       .catch(function () { btn.removeAttribute('aria-disabled'); alert('אירעה שגיאה בשליחת הטופס. נסו שוב או פנו אלינו בוואטסאפ.'); });
   }
 
@@ -638,6 +638,39 @@
     }
     if (st) fire(window.cookieConsent.get()); else setTimeout(show, 1200);
   }
+  /* analytics / ad pixels: nothing is loaded until the visitor accepts cookies.
+     IDs live in assets/config.js (tracking: { ga4, metaPixel, googleAds, adsLeadLabel }); empty = off. */
+  function initTracking() {
+    var T = (window.CLONE_CONFIG || {}).tracking || {}, loaded = false;
+    function ev(name, params, metaName) {
+      if (!loaded) return;
+      try { if (T.ga4 || T.googleAds) window.gtag('event', name, params || {}); } catch (e) {}
+      try { if (T.metaPixel && window.fbq) window.fbq('track', metaName || 'Contact', params || {}); } catch (e) {}
+    }
+    window.trackLead = function (form) {
+      ev('generate_lead', { form_name: form || '' }, 'Lead');
+      if (loaded && T.googleAds && T.adsLeadLabel) { try { window.gtag('event', 'conversion', { send_to: T.googleAds + '/' + T.adsLeadLabel }); } catch (e) {} }
+    };
+    function load() {
+      if (loaded || !(T.ga4 || T.metaPixel || T.googleAds)) return; loaded = true;
+      if (T.ga4 || T.googleAds) {
+        var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + (T.ga4 || T.googleAds); document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date()); if (T.ga4) window.gtag('config', T.ga4); if (T.googleAds) window.gtag('config', T.googleAds);
+      }
+      if (T.metaPixel) {
+        (function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = true; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', T.metaPixel); window.fbq('track', 'PageView');
+      }
+    }
+    window.addEventListener('cookieconsent', function (e) { if (e.detail === 'accepted') load(); });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]'); if (!a) return; var h = a.getAttribute('href') || '';
+      if (/wa\.me|api\.whatsapp\.com/.test(h)) ev('contact', { method: 'whatsapp' });
+      else if (/^tel:/.test(h)) ev('contact', { method: 'phone' });
+      else if (/^mailto:/.test(h)) ev('contact', { method: 'email' });
+    }, true);
+  }
   function initStatic() {
     document.querySelectorAll('[id^="comp-"]').forEach(function (el) {
       var n = getComputedStyle(el).animationName || '';
@@ -654,5 +687,5 @@
     h.onmouseenter = function () { clearInterval(t); }; h.onmouseleave = run; run();
   }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initBottomNav(); initCookies(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initBottomNav(); initTracking(); initCookies(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
 })();
