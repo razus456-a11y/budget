@@ -377,7 +377,7 @@
     var data = {}; fields.forEach(function (el, i) {
       var lbl = el.getAttribute('aria-label') || el.placeholder || el.name || ('field' + i);
       if (el.type === 'checkbox') { var lt = ((el.closest('label') || {}).textContent || '').replace(/\s+/g, ' ').trim(); if (lt) lbl = lt.slice(0, 80); }
-      lbl = lbl.replace(/^Phone\.\s*/, '').replace(/^Long answer$/, 'הודעה');
+      lbl = lbl.replace(/^Phone\.\s*/, '').replace(/^Long answer$/, 'הודעה').replace(/^First name$/, 'שם').replace(/^Number$/, 'טלפון').replace(/^\*\s*/, '');
       if (el.type === 'radio') { if (el.checked) data['מצב המיתוג'] = lbl; }
       else if (el.type === 'checkbox') data[lbl + '#' + i] = el.checked; else data[lbl] = el.value;
     });
