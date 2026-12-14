@@ -612,6 +612,32 @@
     b.addEventListener('scroll', function () { onScroll(b.scrollTop); }, { passive: true });
     window.addEventListener('scroll', function () { onScroll(window.pageYOffset); }, { passive: true });
   }
+  /* cookie consent: minimal, equal-weight accept / decline. Choice kept in localStorage.
+     Anything that sets non-essential cookies (analytics, pixels, the accessibility widget if it needs them)
+     should wait for window.cookieConsent.get() === 'accepted' or the 'cookieconsent' event. */
+  function initCookies() {
+    var KEY = 'cookie-consent', st = null;
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    function fire(v) { try { window.dispatchEvent(new CustomEvent('cookieconsent', { detail: v })); } catch (e) {} }
+    window.cookieConsent = { get: function () { return st ? (st.a ? 'accepted' : 'declined') : 'unset'; }, open: function () { show(true); } };
+    var logo = $('#SITE_HEADER a.apPOZK'), home = logo ? logo.getAttribute('href') : '/';
+    if (!/\/$/.test(home)) home += '/';
+    function show(force) {
+      if (document.querySelector('.ck')) return;
+      var b = document.createElement('div'); b.className = 'ck'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'עוגיות');
+      b.innerHTML = '<p>אנחנו משתמשים בעוגיות כדי שהאתר יעבוד טוב ולהבין איך משתמשים בו. אפשר לאשר או לסרב, שניהם בסדר גמור. <a href="' + home + 'sitepolicy/">למדיניות הפרטיות</a></p>' +
+        '<div class="ck-b"><button type="button" class="ck-y">מאשרת</button><button type="button" class="ck-n">לא, תודה</button></div>';
+      function pick(a) {
+        st = { a: a, t: Date.now() }; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+        b.classList.remove('on'); setTimeout(function () { b.remove(); }, 300); fire(window.cookieConsent.get());
+      }
+      b.querySelector('.ck-y').onclick = function () { pick(true); };
+      b.querySelector('.ck-n').onclick = function () { pick(false); };
+      document.body.appendChild(b);
+      setTimeout(function () { b.classList.add('on'); }, 30);
+    }
+    if (st) fire(window.cookieConsent.get()); else setTimeout(show, 1200);
+  }
   function initStatic() {
     document.querySelectorAll('[id^="comp-"]').forEach(function (el) {
       var n = getComputedStyle(el).animationName || '';
@@ -628,5 +654,5 @@
     h.onmouseenter = function () { clearInterval(t); }; h.onmouseleave = run; run();
   }
   function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initBottomNav(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
+  ready(function () { initDropdown(); initMobileMenu(); initAnchors(); initMotion(); initScrollMotion(); initSlideshow(); initForms(); initFloaters(); initRepeaters(); initMobileText(); initPageScale(); initBottomNav(); initCookies(); initStatic(); initBlogHero(); initProjectSpacing(); setTimeout(initCardGaps, 600); });
 })();
